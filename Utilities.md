@@ -95,6 +95,26 @@ ollama-sync [options]
 
 ## File operations
 
+### imageop
+
+Optimize image files using format-specific tools.
+
+**Usage:**
+
+```
+imageop file [options...]
+```
+
+**Supported formats:**
+
+| Extension | Tool |
+|---|---|
+| `.jpg`, `.jpeg` | `jpegoptim` |
+| `.png` | `optipng` |
+| `.webp` | `cwebp` |
+
+Extra options are passed through to the underlying tool.
+
 ### arx
 
 View and extract archives of various types. Handles compression and archive formats automatically.

@@ -1,0 +1,273 @@
+# Shell Environment
+
+## .bashrc
+
+Executed for every interactive (non-login) bash session. Sets up the shell environment, prompt, tools, and PATH.
+
+### Interactive detection
+
+The variable `VISUAL` is used as an internal flag (`yes` or empty) to gate interactive-only setup (prompt, git-prompt, fastfetch). It is unset and re-exported as `micro` at the end.
+
+### Prompt
+
+- Color prompt enabled for `xterm-color`, `xterm-256color`, `screen-256color`
+- Uses [bash-git-prompt](https://github.com/magicmonty/bash-git-prompt) (via brew) with `Single_line` theme
+- xterm title set to `user@host: dir`
+
+### Brew
+
+Brew shell environment is initialized early. On Linux it uses the standard `/home/linuxbrew/.linuxbrew` path; on macOS it checks `/opt/homebrew` (Apple Silicon) then `/usr/local` (Intel).
+
+### PATH additions
+
+| Path | Purpose |
+|---|---|
+| `~/bin` | User scripts |
+| `~/.local/bin` | Custom CLI utilities |
+| `$(brew --prefix)/opt/util-linux/bin` | util-linux tools |
+| `$(brew --prefix)/opt/util-linux/sbin` | util-linux admin tools |
+| `$PYENV_ROOT/bin`, `$PYENV_ROOT/shims` | pyenv |
+| `$BUN_INSTALL/bin` | Bun runtime |
+| `~/.lmstudio/bin` | LM Studio |
+
+PATH is deduplicated at the end of `.bashrc` using a Node.js one-liner that also ensures the nvm path comes first.
+
+### Tool initialization
+
+| Tool | What it does |
+|---|---|
+| **bash-completion** | Loaded from brew prefix |
+| **git-completion** | Loaded on non-macOS from `~/.config/git/` |
+| **nvm** | Node Version Manager — sets `NVM_DIR`, sources nvm and its completions |
+| **pyenv** | Python version manager |
+| **bun** | JavaScript runtime |
+| **doas** | Completion for `doas` command |
+| **xc** | Task runner completion |
+| **zoxide** | `z` command (`cd` replacement) via `zoxide init bash` |
+| **broot** | File manager launcher `br` |
+| **fzf** | Fuzzy finder — sets up keybindings and custom completions (see below) |
+
+### fzf completions
+
+When fzf is available, custom completions are registered:
+
+| Completion type | Commands |
+|---|---|
+| **Directory** | `z`, `tree`, `ltr`, `zl` |
+| **Path** | `cp`, `mv`, `rm`, `cat`, `l`, `ls`, `ll`, `la`, `lla`, `l.`, `mic`, `micro`, `gimme`, `cpg`, `mvg`, `rcp`, `rmv`, `rup`, `rsy` |
+| **Host** | `ping`, `prettyping`, `sftp`, `ssht`, `mosh`, `mosht` |
+
+Also sources [fzf-git.sh](https://github.com/junegunn/fzf-git.sh) from `~/.local/vendors/` if available.
+
+### Exports
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `EDITOR` | `micro` | Default editor |
+| `VISUAL` | `micro` | Visual editor |
+| `BASH_SILENCE_DEPRECATION_WARNING` | `1` | Suppress macOS zsh warning |
+| `FORCE_COLOR` | `3` | Force 256-color support in tools |
+| `GITHUB_USERNAME` | *(from chezmoi)* | Used by utilities and `JOT_AWS_S3_BUCKET` |
+| `JOT_AWS_S3_BUCKET` | `${GITHUB_USERNAME}-notes` | S3 bucket for `jot` |
+
+### Startup display
+
+On interactive terminals (not inside Windsurf), [fastfetch](https://github.com/fastfetch-cli/fastfetch) is shown at shell level 1 (direct terminal) or level 2 inside tmux.
+
+### .env loading
+
+If `~/.env` exists, its contents are exported (lines starting with `#` are skipped). Uses `xargs -d '\n'` on Linux and `xargs -0` on macOS.
+
+---
+
+## .bash_aliases
+
+Sourced by `.bashrc`. Contains aliases, functions, and safety nets grouped by category.
+
+### doas / sudo
+
+If `doas` is installed and configured (`/etc/doas.conf` exists), `sudo` is aliased to `doas`.
+
+### Listing files (eza)
+
+| Alias | Expansion | Description |
+|---|---|---|
+| `l` | `eza` | Plain listing |
+| `ls` | `eza --grid --color auto --icons --sort=type` | Grid with icons |
+| `ll` | `eza --long --color always --icons --sort=type` | Long format |
+| `la` | `eza --grid --all ...` | All files, grid |
+| `lla` | `eza --long --all ...` | All files, long |
+| `ltr` | `eza -l -t modified -r` | Long, sorted by modification time (newest last) |
+
+**`l.`** — function that lists dotfiles only: `l. [dir]`
+
+### Directory navigation (zoxide)
+
+| Alias | Expansion |
+|---|---|
+| `..` | `z ..` |
+| `...` | `z ../../` |
+| `....` | `z ../../../` |
+| `.4` | `z ../../../../` |
+| `.5` | `z ../../../../../` |
+| `~` | `z ~` |
+| `-` | `z -` |
+
+**`up N`** — go up N directories: `up 3` = `cd ../../../`
+
+**`zl [dir]`** — `z` into a directory and list it.
+
+**`mkz`** / **`mkcd`** — create directory and `z` into it.
+
+### File safety nets
+
+| Alias | What it does |
+|---|---|
+| `rm` | `rm -I --preserve-root` (Linux) or `rm -I` (macOS) |
+| `mv` | `mv -iv` (interactive, verbose) |
+| `cp` | `cp -iv` |
+| `ln` | `ln -i` |
+| `chown`, `chmod`, `chgrp` | `--preserve-root` (Linux only) |
+| `mkdir` | `mkdir -pv` (create parents, verbose) |
+| `wget` | `wget -c` (resume downloads) |
+
+### rsync-based transfers
+
+Available when `rsync` is installed:
+
+| Alias | Description |
+|---|---|
+| `cpg` | Copy with progress bar |
+| `mvg` | Move with progress bar (removes source) |
+| `rcp` | Recursive copy with progress |
+| `rmv` | Recursive move with progress |
+| `rup` | Recursive update (skip newer files) |
+| `rsy` | Recursive sync (update + delete extra) |
+
+### Git shell aliases
+
+Shortcuts that wrap git commands with colored output via `echoRun`:
+
+| Alias | Git command | Completion |
+|---|---|---|
+| `gst` | `git status` | ✓ |
+| `gco` | `git checkout` | ✓ |
+| `gcob` | `git checkout -b` | ✓ |
+| `gcm` | `git commit` | ✓ |
+| `gbr` | `git branch` | ✓ |
+| `grs` | `git restore` | ✓ |
+| `gpull` | `git pull` | ✓ |
+| `gpush` | `git push` | ✓ |
+| `gsw` | `git switch` (defaults to main branch) | ✓ |
+| `gme` | `git merge` (defaults to main branch) | ✓ |
+| `gls` | `git ls` (pretty log) | |
+| `gll` | `git ll` (pretty log + numstat) | |
+| `glsf` | `git lsf` (pretty log + graph + follow) | |
+| `gg` | `git gui` | |
+| `gk` | `gitk --all` | |
+
+### Colorized output
+
+| Alias | What it does |
+|---|---|
+| `grep` | `grep --color=auto` |
+| `egrep` | `egrep --color=auto` |
+| `fgrep` | `fgrep --color=auto` |
+| `diff` | `diff --color=auto` |
+
+### Better replacements
+
+| Alias | Replacement | Notes |
+|---|---|---|
+| `cat` | `bat` or `batcat` | Syntax highlighting |
+| `ping` | `sudo prettyping --nolegend` | Visual ping (only if `prettyping` installed) |
+| `top` | `htop` | Interactive process viewer |
+| `du` | `ncdu` (no args) / real `du` (with args) | Interactive disk usage when browsing, standard `du` otherwise |
+| `help` | `tldr` | Short command examples |
+| `duf` | `duf -only local,fuse` | Disk usage overview |
+| `bc` | `bc -l` | Calculator with math library |
+| `mount` | Pretty-print (no args) / real `mount` (with args) | Shows column-formatted table when listing, passes through for actual mounts |
+
+### System shortcuts
+
+| Alias | Description |
+|---|---|
+| `h` | `history` |
+| `j` | `jobs -l` |
+| `df` | `df -kh` |
+| `dd` | `dd status=progress` |
+| `free` | `free -m` |
+| `env` | `env \| sort` |
+| `path` | Print `$PATH` entries one per line |
+| `mic` | `micro` |
+| `lzd` | `lazydocker` |
+| `lzg` | `lazygit` |
+
+### Power management
+
+| Alias | Description |
+|---|---|
+| `poweroff` / `shutdown` / `poff` | Power off (`systemctl poweroff` or `shutdown -h now`) |
+| `reboot` | Reboot (`systemctl reboot` or `shutdown -r now`) |
+
+### Process inspection
+
+| Alias | Description |
+|---|---|
+| `psmem` | Processes sorted by memory (Linux) |
+| `psm10` | Top 10 memory consumers (Linux) |
+| `psr` | Top CPU-intensive processes |
+| `psm` | Top memory-intensive processes |
+| `pse` | Process tree (Linux) |
+| `psg PATTERN` | Search running processes |
+| `pst` | Processes with start time and elapsed |
+| `oports` | List open listening ports |
+| `oports2` | Open ports via `ss` (Linux) |
+
+### Network / ownership
+
+| Alias/Function | Description |
+|---|---|
+| `gimme` | `chown $USER:$USER` — take ownership (Linux) |
+| `dirty` | Watch dirty memory pages (Linux) |
+
+### Search functions
+
+**`where "pattern" [path/wildcard]`** — recursive grep with glob support, e.g., `where "TODO" "src/*.js"`. Uses `noGlob` to prevent shell expansion.
+
+**`upfind [args]`** — run `find` in current directory and each parent up to `/`. Use `-h` flag to stop at `$HOME`.
+
+**`upfd [args]`** — same as `upfind` but uses `fd` instead of `find`.
+
+**`upsearch pattern`** — shortcut for `upfd -gH pattern` (glob, hidden files).
+
+### Tree / grep filtered
+
+| Alias | Description |
+|---|---|
+| `tre` | `tree` excluding common junk dirs (node_modules, .git, venv, etc.) |
+| `gre` | `grep -r` excluding common dirs |
+
+### Column truncation
+
+**`nowrap [start] [-end]`** — pipe filter to truncate output to terminal width. Positive arg sets start column, negative sets offset from right edge.
+
+
+### SSH + tmux helpers
+
+| Function | Description |
+|---|---|
+| `ssht host [session]` | SSH into host and attach/create tmux session |
+| `mosht host [session]` | Same via `mosh` |
+| `ett host [session]` | Same via `et` (Eternal Terminal) |
+| `kssh` | `kitten ssh` (Kitty) |
+| `kssht host [session]` | Kitty SSH + tmux |
+
+Default session name is `ssh_tmux`.
+
+---
+
+## .bash_profile / .profile
+
+- **`.bash_profile`** — sources `.bashrc`. Standard pattern ensuring login shells get the full environment.
+- **`.profile`** — sources `.bashrc`. Only used by non-bash login shells (bash prefers `.bash_profile`).
