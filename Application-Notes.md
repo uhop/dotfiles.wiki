@@ -1,0 +1,230 @@
+# Application Notes
+
+## tmux
+
+The alias to invoke `ssh` with `tmux` is `ssht`: `ssht srv`.
+
+When running locally `tmux` uses the standard prefix: <kbd>Ctrl+b</kbd>.
+If you are running a remote session from a local session press <kbd>Ctrl+b</kbd>
+twice to send commands to the remote session. For example, to detach from the remote session,
+but not the local one: <kbd>Ctrl+b</kbd> <kbd>Ctrl+b</kbd> <kbd>d</kbd>.
+
+When running `tmux` for the first time, install plugins by pressing <kbd>Prefix</kbd>+<kbd>I</kbd>.
+To update plugins, press <kbd>Prefix</kbd>+<kbd>U</kbd>. Note that `I` and `U` are uppercase.
+
+See "Kitty terminal" below if you run Kitty with `tmux` remotely.
+
+## Micro
+
+Currently installed plugins (including the default ones) can be listed using:
+
+```bash
+mic -plugin list
+```
+
+The list of recommended plugins can be found here: `~/.config/micro/plugins.txt`.
+
+The `prettier` plugin is installed manually: https://github.com/claromes/micro-prettier
+
+Consider its cousin for Python: https://github.com/claromes/micro-yapf
+
+The rest of plugins (excluding default plugins) are installed using:
+
+```bash
+mic -plugin install fzf
+```
+
+Links on customization:
+
+- https://claromes.com/blog/customizing-my-micro-editor.html
+
+## Kitty terminal
+
+See for details on installing: https://sw.kovidgoyal.net/kitty/binary/
+
+`tmux` will complain that `xterm-kitty` is unknown. The solution is to copy
+`.terminfo` to the remote server:
+[Tmux under Kitty terminal](https://unix.stackexchange.com/questions/470676/tmux-under-kitty-terminal).
+
+Example:
+
+```bash
+scp -r ~/.terminfo REMOTE:~./terminfo
+```
+
+Where `REMOTE` is the remote server you are copying `.terminfo` to.
+
+Another (better) solution is to install `kitty-terminfo` system-wide, which solves the problem
+for other users including the super user:
+
+```bash
+# on Debian
+sudo apt install kitty-terminfo
+```
+
+## GNOME
+
+I used the following articles as a guidance:
+
+- https://www.howtogeek.com/improve-ubuntu-without-using-the-terminal/
+- https://www.howtogeek.com/i-always-install-these-gnome-extensions-on-my-linux-computers/
+
+This is the list of user-installed extensions I use:
+
+- ArcMenu, moderately useful, usually disabled
+- Clipboard History
+- Dash to Dock &mdash; doesn't work for me, sometimes locks GNOME (?), disabled
+- Dash to Panel &mdash; not sure I like how it works, disabled
+- GSConnect &mdash; sometimes not available in newer versions
+- Just Perfection
+- LAN IP Address
+- Tray Icons: Reloaded
+- Vitals &mdash; useful, but I usually disable it on low-powered systems
+
+A local extension to show `username@hostname` is included.
+
+## MakeMKV
+
+The best way is to install it on Linux via PPA:
+
+- https://connectwww.com/how-to-install-makemkv-on-ubuntu-mkv-converter/61127/
+
+## doas
+
+`doas` should be configured before the first use. The configuration lives in `/etc/doas.conf`.
+The typical minimal configuration looks like that:
+
+```txt
+permit persist keepenv setenv { PATH XAUTHORITY LANG LC_ALL } :sudo
+```
+
+The following configuration allows to run common maintenance commands
+without asking password:
+
+```txt
+permit persist keepenv setenv { PATH XAUTHORITY LANG LC_ALL } :sudo
+
+permit nopass :sudo cmd apt args update
+permit nopass :sudo cmd apt args upgrade
+permit nopass :sudo cmd apt args -y upgrade
+permit nopass :sudo cmd apt args upgrade -y
+permit nopass :sudo cmd apt args autoremove
+permit nopass :sudo cmd apt args -y autoremove
+permit nopass :sudo cmd apt args autoremove -y
+permit nopass :sudo cmd apt args autoclean
+permit nopass :sudo cmd apt args -y autoclean
+permit nopass :sudo cmd apt args autoclean -y
+
+permit nopass :sudo cmd snap args refresh
+
+permit nopass :sudo cmd ping
+permit nopass :sudo cmd prettyping
+
+permit nopass :sudo cmd aa-remove-unknown
+```
+
+For good measure make this file readable only for `root`:
+
+```bash
+sudo chown -c root:root /etc/doas.conf
+sudo chmod -c 0400 /etc/doas.conf
+```
+
+On initial setup the config described above is installed if no config is available.
+
+**If `doas` is available and its config exists, it is aliased as `sudo` in `.bash_aliases`.**
+
+For more details see:
+
+- https://wiki.debian.org/Doas
+- https://manpages.debian.org/bookworm/opendoas/doas.1.en.html
+- https://manpages.debian.org/bookworm/opendoas/doas.conf.5.en.html
+
+## etckeeper
+
+See: https://wiki.archlinux.org/title/Etckeeper
+
+I add manually `*.mount` to `/etc/.gitignore`:
+
+```bash
+sudoedit /etc/.gitignore
+```
+
+## ufw
+
+```bash
+# mosh
+sudo ufw allow 60000:61000/udp
+# et
+sudo ufw allow 2022/tcp
+```
+
+## TeX/LaTeX
+
+On Linux we can install with `apt` (or other system package manager) the following packages:
+
+- `texlive` &mdash; the core of TeX + most common TeX/LaTeX packages.
+- `texworks` &mdash; the GUI editor for TeX files.
+- `texmaker` &mdash; the GUI editor for TeX files.
+- `latexmk` &mdash; the utility to run process iteratively in multiple passes. Useful for
+  getting labels and pages correctly.
+
+On Mac `texlive` is available with `brew`.
+
+One of popular choices of mutiplatform GUI editors is `LyX`.
+
+This system does not install TeX by default.
+
+## flatpak
+
+Flatpak has an annoying issue with permissions. Everything works locally, but when run remotely
+via `ssh` it starts to ask for password on every operation several times per item it processes.
+
+The solution is to create a rules file allowing remote sessions to run flatpak commands without
+password. The file should be named as `/usr/local/share/polkit-1/rules.d/90-flatpak-ssh.rules`
+and should look like that:
+
+```js
+polkit.addRule(function (action, subject) {
+  if (
+    action.id.indexOf('org.freedesktop.Flatpak.') == 0 &&
+    (subject.isInGroup('sudo') || subject.isInGroup('wheel'))
+  ) {
+    return polkit.Result.YES;
+  }
+  return polkit.Result.NOT_HANDLED;
+});
+```
+
+Then the system should be restarted for good measure. Or you can try to reload polkit:
+
+```bash
+sudo systemctl restart polkit
+```
+
+This addition allows to perform any flatpak operations for any member of `sudo` (Debian)
+or `wheel` (Fedora) groups without asking password. Unlike the stock rules it doesn't check
+if the session is local or active, and doesn't list 5 different operations by their names.
+See the stock rules in `/usr/share/polkit-1/rules.d/org.freedesktop.Flatpak.rules`
+for comparison.
+
+### Chrome
+
+For some reason Chrome packaged as Flatpak cannot print to actual printers. Only to PDF.
+Apparently it needs some additional permissions (can be set by Flatseal):
+
+- Printing system (under Socket) `socket=cups` is set by default.
+- All user files (under Filesystem) `filesystem=home` **should be set**.
+
+Other custom settings I use:
+
+- Other files (under Filesystem):
+  - `~/.local/share/icons`
+  - `~/.local/share/applications`
+- GPU acceleration (under Device) `device=dri`.
+
+## CUPS
+
+For some reason GNOME CUPS tools have problems: they set up a network printer
+but it is very slow. Sources recommend to use native CUPS utilities to set it up.
+For example, use "Administration" on https://localhost:631
