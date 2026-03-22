@@ -93,6 +93,44 @@ ollama-sync [options]
 | `-v, --version` | Show version |
 | `-h, --help` | Show help |
 
+### dcm
+
+Manage Docker Compose setups. Handles pulling, updating, stopping, and restarting services with automatic AppArmor recovery on Linux.
+
+**Usage:**
+
+```
+dcm                          # Update current dir (pull + up + prune)
+dcm update ~/servers/monitor # Update specific setup
+dcm update --all             # Update all setups under ~/servers
+dcm status --all             # Show status of all setups
+dcm down                     # Bring down current setup
+```
+
+**Commands:**
+
+| Command | Description |
+|---|---|
+| `update`, `u` | Pull images, recreate changed containers, prune (default) |
+| `down`, `d` | Compose down (stop and remove) |
+| `stop` | Compose stop (pause without removing) |
+| `start` | Compose start (resume stopped services) |
+| `restart` | Compose restart |
+| `status`, `s` | Compose ps (show running services) |
+
+**Options:**
+
+| Option | Description |
+|---|---|
+| `--all` | Operate on every setup under `~/servers` |
+| `--force` | Pass `--force-recreate` to `docker compose up` |
+| `--no-prune` | Skip image pruning after update |
+| `-n, --dry-run` | Show commands without running |
+
+If no command is given, `update` is the default. The optional `[dir]` argument defaults to the current directory; it must contain a `compose.yaml` (or `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`).
+
+On Linux, if a Docker operation fails with an AppArmor-related error (`permission denied` / `cannot kill container`), `dcm` automatically runs `sudo aa-remove-unknown` and retries once.
+
 ## File operations
 
 ### imop
