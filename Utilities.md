@@ -95,14 +95,14 @@ ollama-sync [options]
 
 ## File operations
 
-### imageop
+### imop
 
 Optimize image files using format-specific tools.
 
 **Usage:**
 
 ```
-imageop file [options...]
+imop file [options...]
 ```
 
 **Supported formats:**
