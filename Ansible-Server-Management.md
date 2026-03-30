@@ -62,6 +62,16 @@ Current servers (from `ansible-inventory --list`):
 | `ubuntu` | croc, mini, nuke |
 | `mac` | mini2 |
 
+**Generate local inventory** (excludes current host to avoid loops):
+```bash
+ansible-inventory-export
+```
+
+**Copy inventory to another server** (excludes target server):
+```bash
+ansible-inventory-export --to croc
+```
+
 Test connectivity:
 ```bash
 ansible all -m ping
