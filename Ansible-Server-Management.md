@@ -55,26 +55,23 @@ Playbooks are stored in `~/ansible/playbooks/`:
 
 ## Inventory
 
+Inventory file: `~/ansible/inventory.yml` (YAML format)
+
 Current servers (from `ansible-inventory --list`):
 
 | Group | Hosts |
 |-------|-------|
-| `ubuntu` | croc, mini, nuke |
-| `mac` | mini2 |
+| `Linux` | croc, mini, nuke |
+| `Darwin` | mini2 |
 
-**Generate local inventory** (excludes current host to avoid loops):
+**Transfer inventory to another server** (reads local inventory, adds current host to OS group, excludes target):
 ```bash
-ansible-inventory-export
+ansible-inventory-transfer croc
 ```
 
-**Copy inventory to another server** (excludes target server):
+Test connectivity with custom inventory:
 ```bash
-ansible-inventory-export --to croc
-```
-
-Test connectivity:
-```bash
-ansible all -m ping
+ansible all -i ~/ansible/inventory.yml -m ping
 ```
 
 ## Prerequisites

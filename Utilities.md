@@ -131,36 +131,35 @@ If no command is given, `update` is the default. The optional `[dir]` argument d
 
 On Linux, if a Docker operation fails with an AppArmor-related error (`permission denied` / `cannot kill container`), `dcm` automatically runs `sudo aa-remove-unknown` and retries once.
 
-### ansible-inventory-export
+### ansible-inventory-transfer
 
-Generate Ansible inventory excluding a specified host to avoid management loops. Writes to `~/.ansible/hosts` locally or copies to a remote server via SSH.
+Transfer Ansible inventory to a remote server. Reads current inventory via `ansible-inventory --list`, adds current host to OS-appropriate group (Linux/Darwin), excludes target host, and copies via SSH as `~/ansible/inventory.yml` in YAML format.
 
 **Usage:**
 
 ```bash
-ansible-inventory-export              # Exclude current host, write to ~/.ansible/hosts
-ansible-inventory-export --to croc    # Exclude croc, copy to croc via SSH
+ansible-inventory-transfer croc    # Transfer to croc (adds current host to its OS group, excludes croc)
 ```
 
 **Example:**
 
-On `croc`, running `ansible-inventory-export` outputs:
+On a Linux machine `uhop`, running `ansible-inventory-transfer croc` generates inventory for `croc`:
 
-```ini
-[ubuntu]
-mini
-nuke
-uhop
-
-[mac]
-mini2
-
-[all_servers:children]
-ubuntu
-mac
+```yaml
+all:
+  children:
+    Linux:
+      hosts:
+        croc:
+        mini:
+        nuke:
+        uhop:
+    Darwin:
+      hosts:
+        mini2:
 ```
 
-Note: `croc` is excluded from its own inventory to prevent it from trying to manage itself.
+Note: `croc` is excluded from its own inventory (to prevent self-management), and `uhop` is added to the `Linux` group. The inventory is saved to `~/ansible/inventory.yml` on the target server.
 
 ## File operations
 
