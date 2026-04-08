@@ -129,37 +129,9 @@ dcm down                     # Bring down current setup
 
 If no command is given, `update` is the default. The optional `[dir]` argument defaults to the current directory; it must contain a `compose.yaml` (or `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`).
 
-On Linux, if a Docker operation fails with an AppArmor-related error (`permission denied` / `cannot kill container`), `dcm` automatically runs `sudo aa-remove-unknown` and retries once.
+On Linux, if a Docker operation fails with an AppArmor-related error (`permission denied` / `cannot kill container`), `dcm` automatically runs `sudo aa-remove-unknown` and retries once. This is the *fail-safe* path; the *eager* path is `upd`/`cln` detecting an AppArmor upgrade and running `aa-remove-unknown` immediately, before docker has a chance to fail. Both paths are described under [Playbash Server Management](Playbash-Server-Management).
 
-### ansible-inventory-transfer
-
-Transfer Ansible inventory to a remote server. Reads current inventory via `ansible-inventory --list`, adds current host to OS-appropriate group (Linux/Darwin), excludes target host, and copies via SSH as `~/ansible/inventory.yml` in YAML format.
-
-**Usage:**
-
-```bash
-ansible-inventory-transfer croc    # Transfer to croc (adds current host to its OS group, excludes croc)
-```
-
-**Example:**
-
-On a Linux machine `uhop`, running `ansible-inventory-transfer croc` generates inventory for `croc`:
-
-```yaml
-all:
-  children:
-    Linux:
-      hosts:
-        croc:
-        mini:
-        nuke:
-        uhop:
-    Darwin:
-      hosts:
-        mini2:
-```
-
-Note: `croc` is excluded from its own inventory (to prevent self-management), and `uhop` is added to the `Linux` group. The inventory is saved to `~/ansible/inventory.yml` on the target server.
+> Multi-host orchestration of `upd`, `cln`, `dcm`, and friends is handled by `playbash` — see [Playbash Server Management](Playbash-Server-Management).
 
 ## File operations
 

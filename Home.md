@@ -9,7 +9,7 @@ Personal dotfiles managed by [chezmoi](https://www.chezmoi.io/). See the [README
 - **[Platform Notes](Platform-Notes)** — Ubuntu post-install configuration (fonts, video, clipboard, Docker, LXD), GUI package managers, macOS notes
 - **[Application Notes](Application-Notes)** — tmux, Micro, Kitty, GNOME, doas, etckeeper, ufw, TeX/LaTeX, flatpak, CUPS
 - **[Utilities](Utilities)** — Custom CLI utilities: `upd`, `cln`, `arx`, `jot`, `goup`, `ollama-sync`, `mount-raid`, git helpers, Node.js helpers
-- **[Ansible Server Management](Ansible-Server-Management)** — Remote server automation: `ansible-daily`, `ansible-weekly`, `ansible-chezmoi`, `ansible-dcms`, `ansible-upd`
+- **[Playbash Server Management](Playbash-Server-Management)** — Multi-host playbook runner: `playbash`, daily/weekly maintenance stacks, inventory + groups, sidecar events, `report_*` helpers in `maintenance.sh`
 
 ## Planned pages
 
