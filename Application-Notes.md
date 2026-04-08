@@ -91,15 +91,13 @@ The best way is to install it on Linux via PPA:
 
 ## doas
 
-`doas` should be configured before the first use. The configuration lives in `/etc/doas.conf`.
-The typical minimal configuration looks like that:
+`doas` is configured at `/etc/doas.conf`. The minimal configuration is:
 
 ```txt
 permit persist keepenv setenv { PATH XAUTHORITY LANG LC_ALL } :sudo
 ```
 
-The following configuration allows to run common maintenance commands
-without asking password:
+The full configuration installed by `run_onchange_before_install-packages.sh.tmpl` lets common maintenance commands run without a password prompt:
 
 ```txt
 permit persist keepenv setenv { PATH XAUTHORITY LANG LC_ALL } :sudo
@@ -121,16 +119,24 @@ permit nopass :sudo cmd ping
 permit nopass :sudo cmd prettyping
 
 permit nopass :sudo cmd aa-remove-unknown
+
+permit nopass :sudo cmd systemctl args restart docker
+permit nopass :sudo cmd systemctl args restart containerd
 ```
 
-For good measure make this file readable only for `root`:
+The last three commands matter for the maintenance workflow:
+
+- **`aa-remove-unknown`** is run by `upd`/`cln` when `apt` upgrades AppArmor, and by `dcm` as a fail-safe retry when a docker operation hits an AppArmor-related error. See [Playbash Server Management](Playbash-Server-Management) for the full story.
+- **`systemctl restart docker` / `systemctl restart containerd`** are reserved for a future `upd --restart-services` flag that will recover from a `docker-ce` upgrade without a full reboot. Whitelisted now so the doas config is forward-compatible.
+
+Lock the file down to `root`:
 
 ```bash
 sudo chown -c root:root /etc/doas.conf
 sudo chmod -c 0400 /etc/doas.conf
 ```
 
-On initial setup the config described above is installed if no config is available.
+On initial setup the install script writes this config only if `/etc/doas.conf` does not already exist. If you already have a `doas.conf`, you'll need to merge new lines manually when this list grows.
 
 **If `doas` is available and its config exists, it is aliased as `sudo` in `.bash_aliases`.**
 
