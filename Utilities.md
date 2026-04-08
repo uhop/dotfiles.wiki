@@ -429,6 +429,8 @@ trim-node-versions.js
 
 ### Supporting modules
 
-- **`comp-utils.js`** — Sorting comparator and less-function adapters (`adaptLess`, `compareNumbers`, `compareStrings`, `adaptReverse`)
-- **`semver-utils.js`** — Semver parsing and comparison (`getVersion`, `compareVersions`, `toVersionString`)
-- **`nvm-utils.js`** — nvm integration (`runNvm`, `getNodeVersions`)
+Modules live in `~/.local/share/utils/`:
+
+- **`comp.js`** — Sorting comparator and less-function adapters (`adaptLess`, `compareNumbers`, `compareStrings`, `adaptReverse`)
+- **`semver.js`** — Semver parsing and comparison (`getVersion`, `compareVersions`, `toVersionString`)
+- **`nvm.js`** — nvm integration (`runNvm`, `getNodeVersions`)
