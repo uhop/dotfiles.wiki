@@ -2,7 +2,7 @@
 
 Multi-host playbook runner for system maintenance. `playbash` runs bash playbooks across one or many hosts in parallel, captures structured events into a per-host sidecar, and renders a single aggregated summary at the end.
 
-Replaces the previous Ansible-based maintenance stack. Built as a single-file Node entry plus three modules; no external dependencies beyond Node 20+ and standard Linux tools (`ssh`, `script(1)`).
+Replaces the previous Ansible-based maintenance stack. Built as a single-file Node entry plus three modules; no external dependencies beyond Node 20+, `ssh`, and `python3` (for the cross-platform PTY wrapper at `~/.local/libs/playbash-wrap.py`). Linux and macOS targets are supported end-to-end.
 
 ## Quick start
 

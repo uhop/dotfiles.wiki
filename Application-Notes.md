@@ -127,7 +127,7 @@ permit nopass :sudo cmd systemctl args restart containerd
 The last three commands matter for the maintenance workflow:
 
 - **`aa-remove-unknown`** is run by `upd`/`cln` when `apt` upgrades AppArmor, and by `dcm` as a fail-safe retry when a docker operation hits an AppArmor-related error. See [Playbash Server Management](Playbash-Server-Management) for the full story.
-- **`systemctl restart docker` / `systemctl restart containerd`** are reserved for a future `upd --restart-services` flag that will recover from a `docker-ce` upgrade without a full reboot. Whitelisted now so the doas config is forward-compatible.
+- **`systemctl restart docker` / `systemctl restart containerd`** are used by `upd --restart-services` (alias `upd -r`) to recover from a `docker-ce` upgrade without a full reboot. When `upd` detects a docker-related apt upgrade and `-r` is passed, `maintenance::restart_docker_services` runs both restarts (containerd first, then docker), falling back to a reboot recommendation if either restart fails.
 
 Lock the file down to `root`:
 

@@ -20,6 +20,7 @@ upd [options]
 |---|---|
 | `-c, --clean` | Run `cln` after updating |
 | `-y, --yes` | Assume "yes" to all prompts |
+| `-r, --restart-services` | After a `docker-ce` upgrade, restart `containerd` + `docker` instead of asking for a full reboot |
 | `-v, --version` | Show version |
 | `-h, --help` | Show help |
 
@@ -34,7 +35,7 @@ upd [options]
 - tmux plugins (via TPM)
 - `bun upgrade`
 
-After updating, checks if a reboot is required (Debian) and warns accordingly.
+After updating, scans the apt history for docker-related upgrades, AppArmor upgrades, and `/run/reboot-required`, then surfaces structured warnings via [`maintenance.sh`](Playbash-Server-Management) (printed locally; also written to `$PLAYBASH_REPORT` when run under `playbash`). With `-r`, a detected `docker-ce`/`containerd`/`docker-buildx-plugin`/`docker-compose-plugin` upgrade triggers `sudo systemctl restart containerd && sudo systemctl restart docker` (both whitelisted in `doas.conf` — see [Application Notes § doas](Application-Notes#doas)); on failure, falls back to a reboot recommendation.
 
 Use `upd -c` to run a full update followed by cleanup (equivalent to running `upd` then `cln`).
 
