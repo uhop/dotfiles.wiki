@@ -122,4 +122,4 @@ When cron runs without a tty, the runner falls back to plain (non-rectangle, non
 
 ## Design notes
 
-The full design discussion (including the OSC-query bug, the CRLF rectangle bug, the docker-ce silent break, and the v2 milestone log) lives in [`dev-docs/ansible-replacement-plan.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/ansible-replacement-plan.md) in the dotfiles repo.
+The technical rationale (PTY allocation, OSC-query bug, CRLF rectangle bug, docker-ce silent break, sidecar protocol, etc.) lives in [`dev-docs/playbash-design.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-design.md). The milestone log and what's still on the v3 roadmap is in [`dev-docs/playbash-roadmap.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-roadmap.md).
