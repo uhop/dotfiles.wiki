@@ -101,10 +101,10 @@ Manage Docker Compose setups. Handles pulling, updating, stopping, and restartin
 **Usage:**
 
 ```
-dcm                          # Update current dir (pull + up + prune)
+dcm                          # Update current dir (pull + up)
 dcm update ~/servers/monitor # Update specific setup
-dcm update --all             # Update all setups under ~/servers
-dcm status --all             # Show status of all setups
+dcm status ~/servers         # Status for all setups under ~/servers
+dcm prune                    # Prune unused Docker images globally
 dcm down                     # Bring down current setup
 ```
 
@@ -112,23 +112,22 @@ dcm down                     # Bring down current setup
 
 | Command | Description |
 |---|---|
-| `update`, `u` | Pull images, recreate changed containers, prune (default) |
+| `update`, `u` | Pull images, recreate changed containers (default) |
 | `down`, `d` | Compose down (stop and remove) |
 | `stop` | Compose stop (pause without removing) |
 | `start` | Compose start (resume stopped services) |
 | `restart` | Compose restart |
 | `status`, `s` | Compose ps (show running services) |
+| `prune`, `p` | Prune unused Docker images globally |
 
 **Options:**
 
 | Option | Description |
 |---|---|
-| `--all` | Operate on every setup under `~/servers` |
 | `--force` | Pass `--force-recreate` to `docker compose up` |
-| `--no-prune` | Skip image pruning after update |
 | `-n, --dry-run` | Show commands without running |
 
-If no command is given, `update` is the default. The optional `[dir]` argument defaults to the current directory; it must contain a `compose.yaml` (or `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`).
+If no command is given, `update` is the default. The optional `[dir]` argument defaults to the current directory. If the directory itself contains a compose file (`compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`), that stack is used. Otherwise, `dcm` scans immediate subdirectories for compose files and operates on each one.
 
 On Linux, if a Docker operation fails with an AppArmor-related error (`permission denied` / `cannot kill container`), `dcm` automatically runs `sudo aa-remove-unknown` and retries once. This is the *fail-safe* path; the *eager* path is `upd`/`cln` detecting an AppArmor upgrade and running `aa-remove-unknown` immediately, before docker has a chance to fail. Both paths are described under [Playbash Server Management](Playbash-Server-Management).
 

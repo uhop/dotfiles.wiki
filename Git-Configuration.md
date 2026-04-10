@@ -116,27 +116,9 @@ These are standalone scripts available as `git <command>`:
 
 See [Utilities — Git helpers](Utilities#git-helpers) for details.
 
-## Shell git aliases (in .bash_aliases)
+## Shell git aliases
 
-Interactive shortcuts that echo the command before running:
-
-| Shell alias | Git command | Tab completion |
-|---|---|---|
-| `gst` | `git status` | ✓ |
-| `gco` | `git checkout` | ✓ |
-| `gcob` | `git checkout -b` | ✓ |
-| `gcm` | `git commit` | ✓ |
-| `gbr` | `git branch` | ✓ |
-| `grs` | `git restore` | ✓ |
-| `gpull` | `git pull` | ✓ |
-| `gpush` | `git push` | ✓ |
-| `gsw` | `git switch` (defaults to main) | ✓ |
-| `gme` | `git merge` (defaults to main) | ✓ |
-| `gls` | `git ls` | |
-| `gll` | `git ll` | |
-| `glsf` | `git lsf` | |
-| `gg` | `git gui` | |
-| `gk` | `gitk --all` | |
+Shell aliases (`gst`, `gco`, `gpush`, `gsw`, etc.) are defined in `.bash_aliases` and documented in [Shell Environment &sect; Git shell aliases](Shell-Environment#git-shell-aliases). For workflow examples see [Workflows: git](Workflows-git).
 
 ## GUI
 

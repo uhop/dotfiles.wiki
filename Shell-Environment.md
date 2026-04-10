@@ -6,7 +6,7 @@ Executed for every interactive (non-login) bash session. Sets up the shell envir
 
 ### Interactive detection
 
-The variable `VISUAL` is used as an internal flag (`yes` or empty) to gate interactive-only setup (prompt, git-prompt, fastfetch). It is unset and re-exported as `micro` at the end.
+The internal variable `__INTERACTIVE` (`yes` or empty) gates interactive-only setup (prompt, git-prompt, fastfetch). It is unset at the end of `.bashrc`. `VISUAL` is exported as `micro` independently.
 
 ### Prompt
 
@@ -30,14 +30,14 @@ Brew shell environment is initialized early. On Linux it uses the standard `/hom
 | `$BUN_INSTALL/bin` | Bun runtime |
 | `~/.lmstudio/bin` | LM Studio |
 
-PATH is deduplicated at the end of `.bashrc` using a Node.js one-liner that also ensures the nvm path comes first.
+PATH is deduplicated at the end of `.bashrc` using a bash function `_dedup_path()` that also ensures the nvm path comes first.
 
 ### Tool initialization
 
 | Tool | What it does |
 |---|---|
 | **bash-completion** | Loaded from brew prefix |
-| **git-completion** | Loaded on non-macOS from `~/.config/git/` |
+| **git-completion** | Loaded from `~/.config/git/git-completion.bash` |
 | **nvm** | Node Version Manager — sets `NVM_DIR`, sources nvm and its completions |
 | **pyenv** | Python version manager |
 | **bun** | JavaScript runtime |
@@ -46,6 +46,9 @@ PATH is deduplicated at the end of `.bashrc` using a Node.js one-liner that also
 | **zoxide** | `z` command (`cd` replacement) via `zoxide init bash` |
 | **broot** | File manager launcher `br` |
 | **fzf** | Fuzzy finder — sets up keybindings and custom completions (see below) |
+| **playbash** | Bash completion for the `playbash` runner |
+| **pet** | Snippet manager — `ppet`, <kbd>Ctrl+x Ctrl+r</kbd> search, <kbd>Ctrl+n</kbd> next parameter |
+| **iterm2** | iTerm2 shell integration (if available) |
 
 ### fzf completions
 
@@ -269,5 +272,7 @@ Default session name is `ssh_tmux`.
 
 ## .bash_profile / .profile
 
-- **`.bash_profile`** — sources `.bashrc`. Standard pattern ensuring login shells get the full environment.
-- **`.profile`** — sources `.bashrc`. Only used by non-bash login shells (bash prefers `.bash_profile`).
+Both files are identical: they conditionally source `.bashrc` only when `$BASH_VERSION` is set.
+
+- **`.bash_profile`** — sourced by bash login shells. Sources `.bashrc` to get the full interactive environment.
+- **`.profile`** — sourced by non-bash login shells (bash prefers `.bash_profile`). Also sources `.bashrc` when running under bash.
