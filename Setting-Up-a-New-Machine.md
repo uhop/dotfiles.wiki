@@ -1,0 +1,188 @@
+# Setting up a new machine
+
+One-time steps to bring a vanilla machine into this project. Once set up, day-to-day usage is covered by the [Workflows](Home) pages.
+
+## SSH key setup
+
+Passwordless SSH is a prerequisite for [remote workflows](Workflows-remote) and [playbash](Playbash-Server-Management). This project uses **key-based authentication** (public/private key pairs, not CA-signed SSH certificates).
+
+### Generating a key pair
+
+If you don't have one:
+
+```bash
+# Ed25519 (preferred — short, fast, modern)
+ssh-keygen -t ed25519 -C "you@example.com"
+
+# RSA 4096 (fallback for older systems that don't support Ed25519)
+ssh-keygen -t rsa -b 4096 -C "you@example.com"
+```
+
+Accept the default location (`~/.ssh/id_ed25519` or `~/.ssh/id_rsa`). Use a passphrase for interactive machines; skip it for dedicated automation hosts where an agent can't prompt.
+
+On **macOS**, add the key to the system keychain so it persists across reboots:
+
+```bash
+ssh-add --apple-use-keychain ~/.ssh/id_ed25519
+```
+
+Then add to `~/.ssh/config` (inside `config.d/` &mdash; see [SSH client configuration](#ssh-client-configuration)):
+
+```
+Host *
+  AddKeysToAgent yes
+  UseKeychain yes
+```
+
+On **Linux**, the SSH agent is typically started by the desktop session. If not:
+
+```bash
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/id_ed25519
+```
+
+### Distributing keys to remote hosts
+
+Copy your public key to each host you want to access:
+
+```bash
+ssh-copy-id user@host
+```
+
+This appends your public key to `~/.ssh/authorized_keys` on the remote host. You need password access for this one-time step.
+
+**This project also auto-populates `~/.ssh/authorized_keys`** on every chezmoi-managed machine by pulling your public keys from GitHub (via the `GITHUB_USERNAME` chezmoi variable). So once a machine has chezmoi, any key you've uploaded to GitHub grants access automatically.
+
+### Distributing keys across your own computers
+
+To use the same identity from multiple machines (e.g., laptop + desktop), copy the private key:
+
+```bash
+# From machine A to machine B
+scp ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub user@machineB:~/.ssh/
+```
+
+Then set permissions on machine B:
+
+```bash
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/id_ed25519
+chmod 644 ~/.ssh/id_ed25519.pub
+```
+
+Alternatively, generate a separate key pair on each machine and add all public keys to GitHub &mdash; chezmoi will distribute them to `authorized_keys` on every managed host.
+
+## SSH server hardening
+
+After key-based access is working, disable password authentication and root login on each remote host. **Test your key access first** &mdash; getting this wrong locks you out.
+
+```bash
+# Verify key access works BEFORE changing anything
+ssh user@host "echo ok"
+```
+
+Then on the remote host:
+
+```bash
+# Edit sshd_config (use sudoedit if available)
+sudoedit /etc/ssh/sshd_config
+```
+
+Change or add these lines:
+
+```
+PasswordAuthentication no
+PermitRootLogin no
+```
+
+Restart the SSH daemon:
+
+```bash
+# Linux (systemd)
+sudo systemctl restart sshd
+
+# macOS
+sudo launchctl stop com.openssh.sshd
+# (macOS restarts it automatically)
+```
+
+**Verify** by trying to connect with a password from another terminal (it should be refused) while keeping your existing session open as a safety net.
+
+### Hardening checklist
+
+- [ ] Key-based login works for your user
+- [ ] `PasswordAuthentication no` in `/etc/ssh/sshd_config`
+- [ ] `PermitRootLogin no` in `/etc/ssh/sshd_config`
+- [ ] `sshd` restarted
+- [ ] Password login rejected (tested from a separate session)
+- [ ] Other users who need access have their keys in `authorized_keys`
+
+## SSH client configuration
+
+This project deploys `~/.ssh/config` with:
+
+```
+Include config.d/*
+
+Host *
+  ControlMaster auto
+  ControlPath ~/.ssh/sockets/%r@%h-%p
+  ControlPersist 5m
+```
+
+**Connection multiplexing** is on by default: the first connection to a host opens a control socket; subsequent connections reuse it. This speeds up `playbash` fan-out (no repeated handshakes) and makes `scp`/`sftp` after `ssht` instant.
+
+### Per-host configuration
+
+Add host-specific settings in `~/.ssh/config.d/` (one file per host or group):
+
+```
+# ~/.ssh/config.d/servers
+Host srv1
+  HostName 192.168.1.10
+  User eugene
+  IdentityFile ~/.ssh/id_ed25519
+
+Host srv2
+  HostName 192.168.1.11
+  User eugene
+
+Host *.internal
+  ProxyJump bastion
+```
+
+These host aliases are used directly by `ssht`, `playbash`, and all other SSH tools. The `playbash` inventory references the same host names &mdash; SSH-level overrides (user, port, key, proxy) belong here, not in the inventory.
+
+## Installing the dotfiles
+
+Once SSH access is configured, install the dotfiles on the new machine. See the [README](https://github.com/uhop/dotfiles#readme) for the full instructions. Summary:
+
+```bash
+# Prerequisites (Ubuntu/Debian)
+sudo apt install build-essential curl git git-gui gitk micro
+
+# Install brew
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+
+# Install and apply dotfiles
+brew install chezmoi
+chezmoi init --apply uhop
+```
+
+Reboot after `chezmoi init --apply`. The `run_onchange_before_install-packages.sh.tmpl` script installs system packages, nvm, bun, tmux plugins, and configures `doas`.
+
+See [Platform Notes](Platform-Notes) for additional Ubuntu post-install steps (fonts, video codecs, clipboard tools) and macOS specifics (switching the default shell to bash).
+
+## Post-setup verification
+
+After reboot, verify the setup:
+
+- [ ] Shell prompt shows git branch info (bash-git-prompt is working)
+- [ ] `fastfetch` runs on terminal open
+- [ ] `eza`, `bat`, `fzf`, `zoxide` are available (`ls`, `cat`, <kbd>Ctrl+R</kbd>, `z`)
+- [ ] `node --version` returns a current version (nvm is working)
+- [ ] `micro` opens (editor is working)
+- [ ] `git gui` and `gitk` open (GUI git tools, if the machine has a GUI)
+- [ ] `tmux` starts; install plugins with <kbd>Prefix</kbd>+<kbd>I</kbd> on first run
+- [ ] `playbash hosts` lists your inventory (if applicable)

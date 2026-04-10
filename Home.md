@@ -10,6 +10,7 @@ Personal dotfiles managed by [chezmoi](https://www.chezmoi.io/). See the [README
 - **[Application Notes](Application-Notes)** — tmux, Micro, Kitty, GNOME, doas, etckeeper, ufw, TeX/LaTeX, flatpak, CUPS
 - **[Utilities](Utilities)** — Custom CLI utilities: `upd`, `cln`, `arx`, `jot`, `goup`, `ollama-sync`, `mount-raid`, git helpers, Node.js helpers
 - **[Playbash Server Management](Playbash-Server-Management)** — Multi-host playbook runner: `run`/`push`/`exec`/`put`/`get`, daily/weekly maintenance stacks, inventory + groups, file transfer with `{host}` templates, offline detection, sidecar events
+- **[Setting Up a New Machine](Setting-Up-a-New-Machine)** — SSH keys, server hardening, dotfiles installation, post-setup verification
 - **[Workflows: general](Workflows-general)** — Terminal setup, CLI editing, navigation, file operations, help tools
 - **[Workflows: git](Workflows-git)** — Interactive git tools, feature-branch workflow, submodule management
 - **[Workflows: remote](Workflows-remote)** — SSH+tmux helpers (ssht, mosht, ett), nested sessions, fleet management with playbash
