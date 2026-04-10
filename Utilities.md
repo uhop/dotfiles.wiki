@@ -192,6 +192,7 @@ Commands can be omitted — `imop` infers the operation from arguments (file vs 
 | `--best` | Use slow-but-best compressor (`guetzli`/`zopflipng`) |
 | `--to EXT` | Target format for batch conversion |
 | `--suffix TAG` | Append tag to output names |
+| `-j, --jobs N` | Parallel jobs for batch (default: 1, 0 = nproc) |
 | `-n, --dry-run` | Show commands without running |
 
 **Tools (preference order):**
