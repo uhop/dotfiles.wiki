@@ -332,6 +332,51 @@ mount-raid server-name
 
 Requires `sudo`. Uses `hard,timeo=600,rsize=1048576,wsize=1048576` mount options.
 
+## Bootstrap helpers
+
+### bootstrap-remote
+
+Set up SSH access to a vanilla remote host: copy your public key and harden `sshd_config`.
+
+**Usage:**
+
+```bash
+bootstrap-remote newhost              # dry-run (shows what would happen)
+bootstrap-remote newhost --apply      # execute for real
+bootstrap-remote newhost --apply --skip-harden  # key only, no hardening
+```
+
+**Options:**
+
+| Option | Description |
+|---|---|
+| `--apply` | Execute commands (default: dry-run) |
+| `--skip-copy-key` | Skip SSH key distribution |
+| `--skip-harden` | Skip sshd_config hardening |
+| `-k, --key` | Public key to copy (default: auto-detect) |
+
+Hardening sets `PasswordAuthentication no` and `PermitRootLogin no`, then verifies access. Rolls back automatically on failure. See [Setting Up a New Machine](Setting-Up-a-New-Machine).
+
+### bootstrap-dotfiles
+
+Prepare a remote host for dotfiles installation. Generates a platform-specific install script, uploads it, and prints instructions.
+
+**Usage:**
+
+```bash
+bootstrap-dotfiles newhost            # upload install script
+ssht newhost                          # then run it interactively
+/tmp/install-dotfiles.sh
+```
+
+**Options:**
+
+| Option | Description |
+|---|---|
+| `--github-user` | GitHub username for chezmoi (default: uhop) |
+
+The install script handles prerequisites, brew, and `chezmoi init --apply`. It prompts for sudo, chezmoi config, and offers a reboot at the end. Supports Debian/Ubuntu, macOS, and generic Linux (with manual prerequisite step).
+
 ## Git helpers
 
 ### gpurr

@@ -2,9 +2,30 @@
 
 One-time steps to bring a vanilla machine into this project. Once set up, day-to-day usage is covered by the [Workflows](Home) pages.
 
+## Quick path (from an existing machine)
+
+If you already have a machine with this project, two scripts automate the entire setup:
+
+```bash
+# 1. Set up SSH access (dry-run first, then --apply)
+bootstrap-remote newhost
+bootstrap-remote newhost --apply
+
+# 2. Upload the install script
+bootstrap-dotfiles newhost
+
+# 3. SSH into the new host and run it
+ssht newhost
+/tmp/install-dotfiles.sh
+```
+
+The rest of this page documents what these scripts do, for manual setup or troubleshooting.
+
 ## SSH key setup
 
 Passwordless SSH is a prerequisite for [remote workflows](Workflows-remote) and [playbash](Playbash-Server-Management). This project uses **key-based authentication** (public/private key pairs, not CA-signed SSH certificates).
+
+`bootstrap-remote` automates key distribution and hardening (see below). To do it manually:
 
 ### Generating a key pair
 
@@ -155,17 +176,31 @@ These host aliases are used directly by `ssht`, `playbash`, and all other SSH to
 
 ## Installing the dotfiles
 
-Once SSH access is configured, install the dotfiles on the new machine. See the [README](https://github.com/uhop/dotfiles#readme) for the full instructions. Summary:
+### Automated (from another machine)
+
+If you have an existing machine with this project installed, use `bootstrap-dotfiles` to prepare the new host:
 
 ```bash
-# Prerequisites (Ubuntu/Debian)
-sudo apt install build-essential curl git git-gui gitk micro
+bootstrap-dotfiles newhost
+```
 
-# Install brew
+This detects the remote OS, generates a tailored install script, and uploads it. Then follow the printed instructions &mdash; SSH into the new host and run the script:
+
+```bash
+ssht newhost
+/tmp/install-dotfiles.sh
+```
+
+The script handles prerequisites, brew, and `chezmoi init --apply`. It will ask for `sudo` password and chezmoi configuration (name, email, GitHub username, GUI). At the end it offers to reboot.
+
+### Manual
+
+See the [README](https://github.com/uhop/dotfiles#readme) for manual steps. Summary for Ubuntu/Debian:
+
+```bash
+sudo apt install build-essential curl git git-gui gitk micro
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-
-# Install and apply dotfiles
 brew install chezmoi
 chezmoi init --apply uhop
 ```
