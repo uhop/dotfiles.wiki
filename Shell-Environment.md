@@ -2,11 +2,11 @@
 
 ## .bashrc
 
-Executed for every interactive (non-login) bash session. Sets up the shell environment, prompt, tools, and PATH.
+Executed for every bash session (interactive and non-interactive). The file is organized into two phases: environment setup (always) and interactive setup (gated).
 
 ### Interactive detection
 
-The internal variable `__INTERACTIVE` (`yes` or empty) gates interactive-only setup (prompt, git-prompt, fastfetch). It is unset at the end of `.bashrc`. `VISUAL` is exported as `micro` independently.
+The internal variable `__INTERACTIVE` (`yes` or empty) gates interactive-only setup. Non-interactive shells (e.g., `ssh host some-command`) get PATH, exports, and aliases but skip completions, tool initialization, keybindings, and fastfetch. `VISUAL` is exported as `micro` independently.
 
 ### Prompt
 
