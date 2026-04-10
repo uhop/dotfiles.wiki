@@ -9,7 +9,7 @@ Personal dotfiles managed by [chezmoi](https://www.chezmoi.io/). See the [README
 - **[Platform Notes](Platform-Notes)** — Ubuntu post-install configuration (fonts, video, clipboard, Docker, LXD), GUI package managers, macOS notes
 - **[Application Notes](Application-Notes)** — tmux, Micro, Kitty, GNOME, doas, etckeeper, ufw, TeX/LaTeX, flatpak, CUPS
 - **[Utilities](Utilities)** — Custom CLI utilities: `upd`, `cln`, `arx`, `jot`, `goup`, `ollama-sync`, `mount-raid`, git helpers, Node.js helpers
-- **[Playbash Server Management](Playbash-Server-Management)** — Multi-host playbook runner: `playbash`, daily/weekly maintenance stacks, inventory + groups, sidecar events, `report_*` helpers in `maintenance.sh`
+- **[Playbash Server Management](Playbash-Server-Management)** — Multi-host playbook runner: `run`/`push`/`exec`/`put`/`get`, daily/weekly maintenance stacks, inventory + groups, file transfer with `{host}` templates, offline detection, sidecar events
 
 ## Planned pages
 

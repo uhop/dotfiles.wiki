@@ -9,30 +9,62 @@ Replaces the previous Ansible-based maintenance stack. Built as a single-file No
 ```bash
 playbash list                           # show available playbooks
 playbash hosts                          # show inventory entries (marks self)
-playbash run daily croc                 # one host
-playbash run daily croc,mini,nuke       # comma-separated list
-playbash run daily linux                # group from inventory
-playbash run daily all                  # implicit `all` group, skips self
-playbash run daily all --self           # include self (runs locally, not via ssh)
+playbash run croc daily                 # one host
+playbash run croc,mini,nuke daily       # comma-separated list
+playbash run linux daily                # group from inventory
+playbash run all daily                  # implicit `all` group, skips self
+playbash run all daily --self           # include self (runs locally, not via ssh)
+playbash exec all -- uname -a           # one-shot command on every host
+playbash push nuke ./setup.sh           # upload and run a custom script
+playbash put all ./config.json /etc/app/config.json  # distribute a file
+playbash get all /etc/hostname /tmp/hostname-{host}.txt  # fetch per-host
 ```
 
 ## Commands
 
+All commands follow `playbash <cmd> <targets> <rest>` — targets always come first.
+
 | Command | Purpose |
 |---|---|
-| `playbash run <playbook> <targets>` | run with the live rectangle / status board |
-| `playbash debug <playbook> <targets>` | same, with `-n 0` (raw passthrough) and verbose summary (info events shown) |
+| `playbash run <targets> <playbook>` | run a named playbook (managed path for inventory hosts, auto-push for bare ssh aliases) |
+| `playbash push <targets> <script-path>` | upload a local script and run it — like `put` + execute |
+| `playbash debug <targets> <playbook>` | same as `run` with `-n 0` (raw passthrough) and verbose summary (info events shown) |
+| `playbash exec <targets> [--] <command...>` | one-shot command through the same wrapper / fan-out pipeline, no playbook |
+| `playbash put <targets> <local-path> [<remote-path>]` | upload a file or directory to targets |
+| `playbash get <targets> <remote-path> [<local-path>]` | download a file or directory from targets |
 | `playbash list` | list playbooks installed in `~/.local/bin/playbash-*` |
 | `playbash hosts` | list inventory entries with `(self)` markers |
-| `playbash log [path]` | view a per-run log file with terminal-hostile escapes stripped (use this instead of `cat`) |
+| `playbash log [host] [command]` | view a per-run log (most recent for that host/command; a path containing `/` is read directly) |
 
-### Run options
+### Options
 
 | Flag | Meaning |
 |---|---|
-| `-n, --lines N` | live output rectangle height (default 5; `0` disables) |
+| `-n, --lines N` | live output rectangle height (default 5 for run/push/debug; 0 for exec) |
 | `-p, --parallel N` | max concurrent hosts in fan-out (default 0 = unlimited) |
 | `--self` | allow running on the local host (refused by default) |
+| `-N, --no-precheck` | skip the ssh connectivity pre-flight check |
+
+### Path templates
+
+`put`, `get`, and `push` support `{host}` in paths, expanded per-target:
+
+```bash
+playbash get all /etc/hostname /tmp/hostname-{host}.txt
+playbash put all /tmp/hostname-{host}.txt /etc/hostname
+playbash push all /tmp/{host}/setup.sh    # skips hosts with missing files
+```
+
+For multi-host `get`, the local path must contain `{host}` to avoid overwrites. Default local path: basename for single target, `{host}-<basename>` for multiple.
+
+### Custom playbook paths
+
+If the playbook argument to `run` or `debug` contains `/`, it is treated as a file path to a custom script — always pushed (upload mode), no `playbash-` prefix required:
+
+```bash
+playbash run nuke ./check-disk.sh       # auto-push with notice
+playbash push nuke ./check-disk.sh      # explicit push
+```
 
 ## Inventory
 
@@ -54,11 +86,19 @@ Lives at `~/.config/playbash/inventory.json` (chezmoi-managed if you want it sha
 
 The implicit **`all`** group expands to every host entry (alphabetically), excluding groups. Self-exclusion is the default; pass `--self` to include the local host.
 
+### Managed vs vanilla hosts
+
+Inventory membership is the managed signal. Hosts in the inventory are **managed** — `run` expects playbooks to be pre-deployed at `~/.local/bin/playbash-*` via chezmoi (zero staging overhead). Hosts **not** in the inventory (bare ssh aliases) are automatically pushed: the runner uploads the playbook, helper library, and PTY wrapper to `~/.cache/playbash-staging/` on the remote, with a notice (`· host not in inventory — pushing playbook`). `push` always uploads regardless of inventory membership.
+
+### Offline host detection
+
+Before any ssh work, the runner probes all targets with `ssh -o ConnectTimeout=2 true` (parallelized). Offline hosts are shown with a distinct `offline` status and excluded from success/failure counts. Use `-N` / `--no-precheck` to skip the probe.
+
 ## Single-host vs fan-out
 
 A single resolved target uses the **live rectangle** (last N lines of output, sticky to the most recent activity, ANSI-sanitized so the local terminal stays clean).
 
-Multiple targets switch to a **status board**: one line per host updating in place, with the focused host's last N lines shown below. Focus is the most-recently-active running host, sticky for 500ms to avoid thrashing. Each host gets its own log file in `~/.cache/playbash/runs/`.
+Multiple targets switch to a **status board**: one line per host updating in place, a dim `─` separator, then the focused host's last N lines below. Focus is the most-recently-active running host, sticky for 500ms to avoid thrashing. `exec` disables the rectangle by default (output is shown per-host in the summary instead); opt in with `-n 5`. Each host gets its own log file under `~/.cache/playbash/runs/<host>/<command>/`.
 
 After the run, per-host summaries print in input order. Cross-host events with the same `(level, kind, target)` are aggregated into one line at the bottom (e.g. `⏵ reboot · 3 hosts: croc, mini, nuke`).
 
@@ -97,11 +137,13 @@ All playbooks live at `~/.local/bin/playbash-*` on every managed host (chezmoi-d
 
 ## Per-run logs
 
-Every run writes the full uncut byte stream (including raw ANSI from the remote) to `~/.cache/playbash/runs/<iso>-<host>-<playbook>.log`. **Do not `cat` these files** — the raw stream may include OSC and CPR sequences that hijack your terminal. Use `playbash log` (with no args for the most recent, or with a path):
+Every run writes the full uncut byte stream (including raw ANSI from the remote) to `~/.cache/playbash/runs/<host>/<command>/<timestamp>.log`. **Do not `cat` these files** — the raw stream may include OSC and CPR sequences that hijack your terminal. Use `playbash log`:
 
 ```bash
-playbash log                            # most recent run, sanitized
-playbash log ~/.cache/playbash/runs/... # specific file, sanitized
+playbash log                            # most recent run across all hosts
+playbash log nuke                       # most recent run for this host
+playbash log nuke daily                 # most recent daily run for nuke
+playbash log ~/.cache/playbash/runs/... # specific file (backward compat)
 ```
 
 `playbash log` strips terminal-hostile escapes and keeps SGR colors.
@@ -112,14 +154,14 @@ Add to crontab for scheduled maintenance:
 
 ```cron
 # Daily at 3 AM
-0 3 * * * /home/eugene/.local/bin/playbash run daily all
+0 3 * * * /home/eugene/.local/bin/playbash run all daily
 
 # Weekly (Sundays at 4 AM)
-0 4 * * 0 /home/eugene/.local/bin/playbash run weekly all
+0 4 * * 0 /home/eugene/.local/bin/playbash run all weekly
 ```
 
 When cron runs without a tty, the runner falls back to plain (non-rectangle, non-color) output suitable for log capture.
 
 ## Design notes
 
-The technical rationale (PTY allocation, OSC-query bug, CRLF rectangle bug, docker-ce silent break, sidecar protocol, etc.) lives in [`dev-docs/playbash-design.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-design.md). The milestone log and what's still on the v3 roadmap is in [`dev-docs/playbash-roadmap.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-roadmap.md).
+The technical rationale (PTY allocation, OSC-query bug, CRLF rectangle bug, docker-ce silent break, sidecar protocol, etc.) lives in [`dev-docs/playbash-design.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-design.md). The milestone log is in [`dev-docs/playbash-roadmap.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-roadmap.md) (v1–v3 complete).
