@@ -140,7 +140,7 @@ Supported since the `osFamily`/`pkgManager` refactor. The install-packages scrip
 ### Differences from Ubuntu
 
 - `micro` is not in default repos &mdash; installed via brew instead.
-- `doas`/`opendoas` is not available &mdash; the doas install script is a no-op.
+- `doas`/`opendoas` is not packaged &mdash; passwordless sudo for maintenance commands is granted via `/etc/sudoers.d/chezmoi` (the `%wheel` group), written by `run_onchange_after_install-sudoers.sh.tmpl`. See [Application Notes](Application-Notes#passwordless-privilege-escalation-sudoersd-default-and-doas-opt-in) for details.
 - `snap` is not pre-installed &mdash; the update script checks at runtime.
 - Fonts: same as Ubuntu (download Nerd Fonts to `~/.local/share/fonts/`, run `fc-cache -fv`).
 

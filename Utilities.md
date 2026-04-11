@@ -36,7 +36,7 @@ upd [options]
 - tmux plugins (via TPM)
 - `bun upgrade`
 
-On Debian, after updating, scans the apt history for docker-related upgrades, AppArmor upgrades, and `/run/reboot-required`, then surfaces structured warnings via [`maintenance.sh`](Playbash-Server-Management) (printed locally; also written to `$PLAYBASH_REPORT` when run under `playbash`). With `-r`, a detected `docker-ce`/`containerd`/`docker-buildx-plugin`/`docker-compose-plugin` upgrade triggers `sudo systemctl restart containerd && sudo systemctl restart docker` (both whitelisted in `doas.conf` — see [Application Notes § doas](Application-Notes#doas)); on failure, falls back to a reboot recommendation.
+On Debian, after updating, scans the apt history for docker-related upgrades, AppArmor upgrades, and `/run/reboot-required`, then surfaces structured warnings via [`maintenance.sh`](Playbash-Server-Management) (printed locally; also written to `$PLAYBASH_REPORT` when run under `playbash`). With `-r`, a detected `docker-ce`/`containerd`/`docker-buildx-plugin`/`docker-compose-plugin` upgrade triggers `sudo systemctl restart containerd && sudo systemctl restart docker` (both whitelisted in `/etc/sudoers.d/chezmoi`, or in `doas.conf` if doas is installed — see [Application Notes § passwordless privilege escalation](Application-Notes#passwordless-privilege-escalation-sudoersd-default-and-doas-opt-in)); on failure, falls back to a reboot recommendation.
 
 Use `upd -c` to run a full update followed by cleanup (equivalent to running `upd` then `cln`).
 

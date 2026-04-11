@@ -89,15 +89,43 @@ The best way is to install it on Linux via PPA:
 
 - https://connectwww.com/how-to-install-makemkv-on-ubuntu-mkv-converter/61127/
 
-## doas
+## Passwordless privilege escalation: sudoers.d (default) and doas (opt-in)
 
-`doas` is configured at `/etc/doas.conf`. The minimal configuration is:
+Non-interactive tools like `playbash`, `upd -y`, and `cln -y` need sudo to run without a password prompt. There are two paths:
 
-```txt
-permit persist keepenv setenv { PATH XAUTHORITY LANG LC_ALL } :sudo
+### sudoers.d (default, all platforms)
+
+`run_onchange_after_install-sudoers.sh.tmpl` writes `/etc/sudoers.d/chezmoi` with `NOPASSWD` rules tailored to the platform:
+
+| Platform | Group | Allowed commands |
+|---|---|---|
+| Debian/Ubuntu (`pkgManager == "apt"`) | `%sudo` | `apt update/upgrade/autoremove/autoclean`, `snap refresh`, `aa-remove-unknown` |
+| RHEL/Fedora (`pkgManager == "dnf"`) | `%wheel` | `dnf upgrade/autoremove/clean` |
+| Linux (any distro, `osFamily == "linux"`) | (group above) | `systemctl restart docker/containerd`, `ping` |
+| macOS (`osFamily == "darwin"`) | `%admin` | `softwareupdate` |
+
+The script:
+- Skips itself if the user has no sudo access
+- Skips itself if `doas` is installed and `/etc/doas.conf` exists (doas takes priority)
+- Validates with `visudo -cf` before installing
+- Installs with mode `0440`, owner `root:root` (Linux) or `root:wheel` (macOS)
+- Is idempotent — re-runs only when the rendered rules change
+
+To remove:
+```bash
+sudo rm /etc/sudoers.d/chezmoi
 ```
 
-The full configuration installed by `run_onchange_before_install-packages.sh.tmpl` lets common maintenance commands run without a password prompt:
+### doas (opt-in, Linux only)
+
+`doas` is **not installed by default**. If you prefer doas (smaller config syntax, less surface area than sudo), install it manually:
+
+```bash
+sudo apt install opendoas         # Debian/Ubuntu
+# RHEL/Fedora: not packaged; build from source if needed
+```
+
+Once `doas` is installed, `run_onchange_after_install-doas.sh.tmpl` manages `/etc/doas.conf` on the next `chezmoi apply`. The full configuration looks like:
 
 ```txt
 permit persist keepenv setenv { PATH XAUTHORITY LANG LC_ALL } :sudo
@@ -124,21 +152,12 @@ permit nopass :sudo cmd systemctl args restart docker
 permit nopass :sudo cmd systemctl args restart containerd
 ```
 
-The last three commands matter for the maintenance workflow:
+These maintenance-workflow commands:
 
 - **`aa-remove-unknown`** is run by `upd`/`cln` when `apt` upgrades AppArmor, and by `dcm` as a fail-safe retry when a docker operation hits an AppArmor-related error. See [Playbash Server Management](Playbash-Server-Management) for the full story.
-- **`systemctl restart docker` / `systemctl restart containerd`** are used by `upd --restart-services` (alias `upd -r`) to recover from a `docker-ce` upgrade without a full reboot. When `upd` detects a docker-related apt upgrade and `-r` is passed, `maintenance::restart_docker_services` runs both restarts (containerd first, then docker), falling back to a reboot recommendation if either restart fails.
+- **`systemctl restart docker` / `systemctl restart containerd`** are used by `upd --restart-services` (alias `upd -r`) to recover from a `docker-ce` upgrade without a full reboot.
 
-Lock the file down to `root`:
-
-```bash
-sudo chown -c root:root /etc/doas.conf
-sudo chmod -c 0400 /etc/doas.conf
-```
-
-On initial setup the install script writes this config only if `/etc/doas.conf` does not already exist. If you already have a `doas.conf`, you'll need to merge new lines manually when this list grows.
-
-**If `doas` is available and its config exists, it is aliased as `sudo` in `.bash_aliases`.**
+**If `doas` is available and `/etc/doas.conf` exists, it is aliased as `sudo` in `.bash_aliases`.** The sudoers.d script then skips itself because the alias means our `sudo` calls actually go through `doas` and the sudoers rules would be unused.
 
 For more details see:
 
