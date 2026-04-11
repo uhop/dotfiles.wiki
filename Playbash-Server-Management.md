@@ -35,6 +35,7 @@ All commands follow `playbash <cmd> <targets> <rest>` — targets always come fi
 | `playbash list` | list playbooks installed in `~/.local/bin/playbash-*` |
 | `playbash hosts` | list inventory entries with `(self)` markers |
 | `playbash log [host] [command]` | view a per-run log (most recent for that host/command; a path containing `/` is read directly) |
+| `playbash doctor` | run a diagnostic checklist over the operator environment + per-host connectivity |
 
 ### Options
 
@@ -173,6 +174,58 @@ playbash log ~/.cache/playbash/runs/... # specific file (backward compat)
 ```
 
 `playbash log` strips terminal-hostile escapes and keeps SGR colors.
+
+## Diagnostics
+
+`playbash doctor` runs a one-shot health check over the operator environment and per-host connectivity, with remediation hints under any failures. Use it when something feels off — before reaching for `ssh -vvv`.
+
+```bash
+playbash doctor
+```
+
+What it checks:
+
+**Environment** (operator-side, sequential):
+
+- `~/.ssh/config` exists.
+- Effective `ControlMaster auto`, `ControlPersist`, `ControlPath` (queried via `ssh -G` so `Host *` and `Match` blocks apply).
+- A private key exists in `~/.ssh` (`id_ed25519`, `id_rsa`, `id_ecdsa`, or `id_dsa`).
+- `ssh-agent` has at least one identity loaded (best-effort — macOS keychain may bypass this and that's fine).
+- Inventory file is present and valid JSON.
+- Local playbooks at `~/.local/bin/playbash-*` are executable.
+- `~/.local/libs/playbash.sh` and `~/.local/libs/playbash-wrap.py` are deployed.
+- `python3` is on `PATH` (needed for `--self` runs).
+
+**Hosts** (per inventory entry, in parallel):
+
+- Connectivity probe via `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> true`. Failures are classified (`auth`, `timeout`, `refused`, `unknown host`, `host key`, …) and each gets a tailored remediation hint.
+- Short-name hosts (no `.` or `:` in the address) get a warning if there's no matching `Host` entry in `~/.ssh/config` or any `Include`'d file. FQDNs and IPs skip this check — they resolve directly via DNS.
+- Self entries are skipped with `(self) — skipped`.
+
+The output is a green/orange/red checklist with a `N ok · N warn · N fail` summary. Exit code is `0` if everything is OK or only warnings, `1` if any check fails.
+
+```text
+playbash doctor
+
+environment:
+  ✓ ssh config      /home/eugene/.ssh/config
+  ✓ ControlMaster   auto
+  ✓ ControlPersist  300
+  ✓ ssh-agent       1 key loaded
+  ✓ inventory       6 hosts, 2 groups
+  ✓ playbooks       4 found, all executable
+  ...
+
+hosts:
+  ✓ croc   croc   reachable in 0.4s
+  ✗ mba    mba    unknown host
+      → host not resolving — fix DNS / /etc/hosts, or set `HostName` in
+        the matching ~/.ssh/config Host entry
+  ✓ mini   mini   reachable in 0.6s
+  ✓ think  think  (self) — skipped
+
+17 ok · 0 warn · 1 fail
+```
 
 ## Cron / scheduled runs
 
