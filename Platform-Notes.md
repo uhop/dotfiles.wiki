@@ -133,6 +133,21 @@ Video driver:
 - https://askubuntu.com/questions/1295423/ubuntu-20-04-on-imac-mid-2011-cant-adjust-brightness
   - This answer worked for my MacBook Air: https://askubuntu.com/a/1478635
 
+## Red Hat-like distros (Fedora, RHEL, CentOS, Rocky, Alma)
+
+Supported since the `osFamily`/`pkgManager` refactor. The install-packages script uses `dnf` and enables EPEL (on non-Fedora distros) automatically.
+
+### Differences from Ubuntu
+
+- `micro` is not in default repos &mdash; installed via brew instead.
+- `doas`/`opendoas` is not available &mdash; the doas install script is a no-op.
+- `snap` is not pre-installed &mdash; the update script checks at runtime.
+- Fonts: same as Ubuntu (download Nerd Fonts to `~/.local/share/fonts/`, run `fc-cache -fv`).
+
+### Non-privileged users
+
+A privileged user installs system packages and brew first. Then any user can run `chezmoi init --apply` to get their personal shell environment (aliases, functions, completions, local scripts). The install-packages script detects when brew is read-only and skips `brew bundle`.
+
 ## GUI
 
 ### Package managers

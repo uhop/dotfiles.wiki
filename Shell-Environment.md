@@ -79,13 +79,15 @@ On interactive terminals (not inside Windsurf), [fastfetch](https://github.com/f
 
 ### .env loading
 
-If `~/.env` exists, its contents are exported (lines starting with `#` are skipped). Uses `xargs -d '\n'` on Linux and `xargs -0` on macOS.
+If `~/.env` exists, its contents are exported via `set -a` / `. ~/.env` / `set +a`.
 
 ---
 
 ## .bash_aliases
 
-Sourced by `.bashrc`. Contains aliases, functions, and safety nets grouped by category.
+Sourced by `.bashrc` unconditionally (available to both interactive and non-interactive shells). Contains aliases, functions, and safety nets grouped by category.
+
+Git alias completions are declared in `.bash_aliases` via the `__git_alias_completions` associative array (maps alias name to git subcommand), then wired up by `.bashrc` in the interactive block after bash-completion is loaded.
 
 ### doas / sudo
 

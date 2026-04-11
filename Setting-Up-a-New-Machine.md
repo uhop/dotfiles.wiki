@@ -202,17 +202,17 @@ sudo apt install build-essential curl git git-gui gitk micro
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 brew install chezmoi
-chezmoi init --apply uhop
+chezmoi init --apply --recurse-submodules=false uhop
 ```
 
 For Red Hat-like distros (Fedora, RHEL, CentOS, Rocky, Alma):
 
 ```bash
-sudo dnf install gcc gcc-c++ make curl git git-gui gitk micro unzip
+sudo dnf install gcc gcc-c++ make curl git git-gui gitk unzip
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 brew install chezmoi
-chezmoi init --apply uhop
+chezmoi init --apply --recurse-submodules=false uhop
 ```
 
 Reboot after `chezmoi init --apply`. The `run_onchange_before_install-packages.sh.tmpl` script installs system packages (via `apt` or `dnf`), nvm, bun, tmux plugins, and configures `doas`.
