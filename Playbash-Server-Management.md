@@ -66,6 +66,32 @@ playbash run nuke ./check-disk.sh       # auto-push with notice
 playbash push nuke ./check-disk.sh      # explicit push
 ```
 
+#### Directory playbooks
+
+The same slash-convention path may also point at a **directory**. This is for ad-hoc playbooks that need to ship private helpers — the whole directory is bundled and uploaded as one artifact.
+
+```bash
+playbash run  nuke ./reports/disk/      # auto-push with notice
+playbash push nuke ./reports/disk/      # explicit push
+```
+
+Conventions:
+
+- The directory must contain an executable **`main.sh`** entry point. `playbash` validates this up front and dies with `chmod +x ./reports/disk/main.sh` (or similar) before any ssh work starts if the bit is missing.
+- The entire tree is `tar`'d and extracted into `~/.cache/playbash-staging/<dirname>/` on the remote.
+- Sibling files in the directory are reachable from `main.sh` via `SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)` — the wrapper exec's `main.sh` by absolute path, so the standard idiom works.
+- The playbash helper library is sourced the same way as in the single-file case: `source "${PLAYBASH_LIBS:-$HOME/.local/libs}/playbash.sh"`. `PLAYBASH_LIBS` is set by the runner to point at the staging root, where the staged `playbash.sh` lives.
+- Templated paths like `./reports/{host}/` work — each host gets its own per-host directory pushed.
+- Same caveat as single-file `push`: only self-contained playbooks work. A directory playbook that depends on chezmoi-managed scripts (`upd`, `cln`, `dcms`) will not run on hosts that lack them.
+
+Sample layout:
+
+```text
+reports/disk/
+├── main.sh        # entry point, executable, sources playbash.sh + helper.sh
+└── helper.sh      # sibling helper, sourced by main.sh
+```
+
 ## Inventory
 
 Lives at `~/.config/playbash/inventory.json` (chezmoi-managed if you want it shared, identical on every host). Plain JSON, three value shapes:
