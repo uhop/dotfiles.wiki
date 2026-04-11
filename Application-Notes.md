@@ -106,7 +106,6 @@ Non-interactive tools like `playbash`, `upd -y`, and `cln -y` need sudo to run w
 
 The script:
 - Skips itself if the user has no sudo access
-- Skips itself if `doas` is installed and `/etc/doas.conf` exists (doas takes priority)
 - Validates with `visudo -cf` before installing
 - Installs with mode `0440`, owner `root:root` (Linux) or `root:wheel` (macOS)
 - Is idempotent — re-runs only when the rendered rules change
@@ -157,7 +156,7 @@ These maintenance-workflow commands:
 - **`aa-remove-unknown`** is run by `upd`/`cln` when `apt` upgrades AppArmor, and by `dcm` as a fail-safe retry when a docker operation hits an AppArmor-related error. See [Playbash Server Management](Playbash-Server-Management) for the full story.
 - **`systemctl restart docker` / `systemctl restart containerd`** are used by `upd --restart-services` (alias `upd -r`) to recover from a `docker-ce` upgrade without a full reboot.
 
-**If `doas` is available and `/etc/doas.conf` exists, it is aliased as `sudo` in `.bash_aliases`.** The sudoers.d script then skips itself because the alias means our `sudo` calls actually go through `doas` and the sudoers rules would be unused.
+**If `doas` is available and `/etc/doas.conf` exists, it is aliased as `sudo` in `.bash_aliases`.** Both sudoers.d and doas rules are installed and coexist safely — the alias means `sudo` calls go through `doas` at the shell level, while the sudoers rules remain as a fallback for contexts where the alias isn't active (e.g., cron, non-interactive shells).
 
 For more details see:
 
