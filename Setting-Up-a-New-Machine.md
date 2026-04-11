@@ -205,7 +205,17 @@ brew install chezmoi
 chezmoi init --apply uhop
 ```
 
-Reboot after `chezmoi init --apply`. The `run_onchange_before_install-packages.sh.tmpl` script installs system packages, nvm, bun, tmux plugins, and configures `doas`.
+For Red Hat-like distros (Fedora, RHEL, CentOS, Rocky, Alma):
+
+```bash
+sudo dnf install gcc gcc-c++ make curl git git-gui gitk micro unzip
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+brew install chezmoi
+chezmoi init --apply uhop
+```
+
+Reboot after `chezmoi init --apply`. The `run_onchange_before_install-packages.sh.tmpl` script installs system packages (via `apt` or `dnf`), nvm, bun, tmux plugins, and configures `doas`.
 
 See [Platform Notes](Platform-Notes) for additional Ubuntu post-install steps (fonts, video codecs, clipboard tools) and macOS specifics (switching the default shell to bash).
 

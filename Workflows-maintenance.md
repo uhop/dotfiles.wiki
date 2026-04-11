@@ -10,7 +10,7 @@ A single command updates all package managers on the current machine:
 upd
 ```
 
-This runs `apt`, `snap`, `flatpak`, `brew`, `bun`, and tmux plugins. After updating, it scans for docker-related and AppArmor upgrades and surfaces reboot recommendations.
+This runs `apt` (or `dnf`), `snap`, `flatpak`, `brew`, `bun`, and tmux plugins. After updating, it scans for docker-related and AppArmor upgrades and surfaces reboot recommendations.
 
 | Variant | What it does |
 |---------|--------------|
@@ -25,7 +25,7 @@ This runs `apt`, `snap`, `flatpak`, `brew`, `bun`, and tmux plugins. After updat
 cln
 ```
 
-Removes unused packages, old caches, stale Node.js versions, and dangling Docker images. Runs `apt autoremove`, `flatpak uninstall --unused`, `brew cleanup`, `docker system prune`, and trims old Node.js minor versions.
+Removes unused packages, old caches, stale Node.js versions, and dangling Docker images. Runs `apt autoremove` (or `dnf autoremove`), `flatpak uninstall --unused`, `brew cleanup`, `docker system prune`, and trims old Node.js minor versions.
 
 ## Docker Compose stacks
 

@@ -27,6 +27,7 @@ upd [options]
 **What it updates** (platform-dependent):
 
 - `apt update` + `apt upgrade` (Debian)
+- `dnf upgrade` (Red Hat-like)
 - `snap refresh` (Debian)
 - `flatpak update`
 - `softwareupdate` (macOS)
@@ -35,7 +36,7 @@ upd [options]
 - tmux plugins (via TPM)
 - `bun upgrade`
 
-After updating, scans the apt history for docker-related upgrades, AppArmor upgrades, and `/run/reboot-required`, then surfaces structured warnings via [`maintenance.sh`](Playbash-Server-Management) (printed locally; also written to `$PLAYBASH_REPORT` when run under `playbash`). With `-r`, a detected `docker-ce`/`containerd`/`docker-buildx-plugin`/`docker-compose-plugin` upgrade triggers `sudo systemctl restart containerd && sudo systemctl restart docker` (both whitelisted in `doas.conf` — see [Application Notes § doas](Application-Notes#doas)); on failure, falls back to a reboot recommendation.
+On Debian, after updating, scans the apt history for docker-related upgrades, AppArmor upgrades, and `/run/reboot-required`, then surfaces structured warnings via [`maintenance.sh`](Playbash-Server-Management) (printed locally; also written to `$PLAYBASH_REPORT` when run under `playbash`). With `-r`, a detected `docker-ce`/`containerd`/`docker-buildx-plugin`/`docker-compose-plugin` upgrade triggers `sudo systemctl restart containerd && sudo systemctl restart docker` (both whitelisted in `doas.conf` — see [Application Notes § doas](Application-Notes#doas)); on failure, falls back to a reboot recommendation.
 
 Use `upd -c` to run a full update followed by cleanup (equivalent to running `upd` then `cln`).
 
@@ -60,6 +61,7 @@ cln [options]
 **What it cleans** (platform-dependent):
 
 - `apt autoremove` + `apt autoclean` (Debian)
+- `dnf autoremove` + `dnf clean all` (Red Hat-like)
 - `flatpak uninstall --unused`
 - `brew autoremove` + `brew cleanup --prune=all --scrub`
 - `docker system prune -a`
@@ -375,7 +377,7 @@ ssht newhost                          # then run it interactively
 |---|---|
 | `--github-user` | GitHub username for chezmoi (default: uhop) |
 
-The install script handles prerequisites, brew, and `chezmoi init --apply`. It prompts for sudo, chezmoi config, and offers a reboot at the end. Supports Debian/Ubuntu, macOS, and generic Linux (with manual prerequisite step).
+The install script handles prerequisites, brew, and `chezmoi init --apply`. It prompts for sudo, chezmoi config, and offers a reboot at the end. Supports Debian/Ubuntu, Red Hat-like (Fedora, RHEL, CentOS, Rocky, Alma), macOS, and generic Linux (with manual prerequisite step).
 
 ## Git helpers
 
