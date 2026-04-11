@@ -117,6 +117,12 @@ The implicit **`all`** group expands to every host entry (alphabetically), exclu
 
 Inventory membership is the managed signal. Hosts in the inventory are **managed** — `run` expects playbooks to be pre-deployed at `~/.local/bin/playbash-*` via chezmoi (zero staging overhead). Hosts **not** in the inventory (bare ssh aliases) are automatically pushed: the runner uploads the playbook, helper library, and PTY wrapper to `~/.cache/playbash-staging/` on the remote, with a notice (`· host not in inventory — pushing playbook`). `push` always uploads regardless of inventory membership.
 
+### SSH-config aliases as suggestions
+
+Tab completion and `playbash hosts` know about literal `Host` entries from `~/.ssh/config` (and any `Include`'d files), in addition to inventory. So if you have `Host work-vpn` in your ssh config but no inventory entry for it, tab-completing `playbash exec wo<TAB>` will offer `work-vpn`. The dispatcher already passed unknown names verbatim to ssh at runtime — this just makes them discoverable.
+
+`playbash hosts` shows ssh-only entries under a separate dim-headed `ssh aliases (not in inventory):` section, suppressed when empty. **They are not part of `all`** — `all` and group expansion remain inventory-only, by design, so a stray `Host friend-server` in your ssh config can never get caught up in a fan-out run.
+
 ### Offline host detection
 
 Before any ssh work, the runner probes all targets with `ssh -o ConnectTimeout=2 true` (parallelized). Offline hosts are shown with a distinct `offline` status and excluded from success/failure counts. Use `-N` / `--no-precheck` to skip the probe.
