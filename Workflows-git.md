@@ -41,6 +41,29 @@ git tag 1.2.3
 gpush --tags
 ```
 
+## Managing branches
+
+`gbr` wraps `git branch` with tab completion. `git br` is an enhanced branch inspector that shows subject, date, and author.
+
+```bash
+# list local branches
+gbr
+# list with enhanced formatting (subject, date, author)
+git br
+# list all branches (local + remote) with enhanced formatting
+git br -a
+
+# delete a merged branch (tab-completable)
+gbr -d feature-branch
+# force-delete an unmerged branch
+gbr -D experiment
+
+# rename a branch
+gbr -m old-name new-name
+```
+
+For more branch views see [Git Configuration &sect; Custom git commands](Git-Configuration#custom-git-commands-in-localbin): `git brr` (remote branches by date), `git bs` (tabular format), `git mbs` (your branches only).
+
 ## Working with submodules
 
 Many projects in this setup include associated GitHub wikis or other repositories as

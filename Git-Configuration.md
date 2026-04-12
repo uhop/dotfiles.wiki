@@ -47,7 +47,6 @@ Used by: `sl`, `last`
 
 | Alias | Command | Description |
 |---|---|---|
-| `git st` | `status` | Status |
 | `git ls` | `log --oneline --pretty=better-oneline` | Compact log |
 | `git ll` | `log --oneline --pretty=better-oneline --numstat` | Compact log + changed files |
 | `git lsf` | `log --oneline --pretty=better-oneline --graph --follow` | Log with graph, follows renames |
@@ -60,10 +59,7 @@ Used by: `sl`, `last`
 
 | Alias | Command | Description |
 |---|---|---|
-| `git co` | `checkout` | Checkout |
-| `git cob` | `checkout -b` | Create and checkout branch |
 | `git del` | `branch -D` | Force-delete branch |
-| `git branches` | `br -a` | List all branches (uses custom `git-br`) |
 | `git tags` | `tag` | List tags |
 | `git remotes` | `remote -v` | List remotes |
 | `git trim` | Delete all local branches except `main`/`master`/current, prune origin | Clean up old branches |
@@ -72,7 +68,6 @@ Used by: `sl`, `last`
 
 | Alias | Command | Description |
 |---|---|---|
-| `git cm` | `commit` | Commit |
 | `git save` | `add -A && commit -m 'chore: savepoint'` | Quick save-all commit |
 | `git force-push` | `push --force-with-lease` | Safe force push |
 | `git patch` | `--no-pager diff --no-color` | Plain-text patch output |
