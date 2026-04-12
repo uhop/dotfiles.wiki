@@ -263,7 +263,23 @@ The operator is prompted once (before the run starts, with echo disabled). The p
 
 - **Correct password:** sudo authenticates, the playbook continues normally.
 - **Wrong password:** detected via `Authentication failed` / `Sorry, try again` or a second prompt. The host is killed with `wrong password` status within ~3 seconds.
+- **Multiple sudo calls in one playbook:** the runner injects the password on the **first** prompt only. This works because sudo natively caches the credential for ~5 minutes within the same PTY session — subsequent `sudo` calls reuse the cache and never re-prompt. If a playbook spaces sudo calls more than 5 minutes apart (the default `timestamp_timeout`), the cache expires and the next prompt is misidentified as a wrong-password retry. In practice this is not an issue: typical playbooks finish well within the window, and managed hosts use NOPASSWD sudoers rules so no prompt appears at all.
 - **Security:** the password lives only in Node process memory for the run's lifetime. It travels through the encrypted ssh channel to the PTY wrapper's stdin relay, never written to disk or logs. Sudo disables terminal echo before reading, so the password does not appear in the PTY output stream (verified with sudo-rs).
+
+### Extending the sudo cache window
+
+If a playbook legitimately runs longer than 5 minutes between sudo calls, you can raise sudo's `timestamp_timeout` on the target host. Create a **separate** sudoers drop-in — do not edit `/etc/sudoers.d/chezmoi` (that file is chezmoi-managed and will be overwritten on next apply):
+
+```bash
+# Allow 30-minute sudo credential cache (default is 5)
+echo 'Defaults timestamp_timeout=30' | sudo tee /etc/sudoers.d/timeout
+sudo chmod 0440 /etc/sudoers.d/timeout
+sudo visudo -cf /etc/sudoers.d/timeout   # validate syntax
+```
+
+Doas uses a hardcoded 5-minute persist window (compile-time constant) — there is no `doas.conf` knob to change it. For long-running doas playbooks, the only workaround is NOPASSWD rules for the specific commands involved.
+
+**Coexistence with chezmoi-managed files:** chezmoi manages `/etc/sudoers.d/chezmoi` (NOPASSWD rules only, fully overwritten on each apply) and, if doas is installed, the marked section of `/etc/doas.conf` (between `# BEGIN chezmoi-managed` / `# END chezmoi-managed`). Neither file sets cache timeouts. A separate drop-in like `/etc/sudoers.d/timeout` is safe — chezmoi never touches it. For doas, custom rules placed outside the chezmoi markers are also preserved across applies.
 
 ## Design notes
 
