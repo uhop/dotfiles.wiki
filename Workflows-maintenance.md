@@ -68,3 +68,17 @@ Quick aliases for common diagnostic tasks:
 | `free` | Memory usage in megabytes. |
 | `env` | Environment variables, sorted. |
 | `path` | Print `$PATH` entries, one per line. |
+
+### Which monitoring tool when?
+
+Several system monitors are installed &mdash; each has a different strength:
+
+| Tool | Best for |
+|------|----------|
+| `htop` (aliased as `top`) | Day-to-day process inspection &mdash; fast, familiar, lightweight. |
+| `btop` | Richer dashboard with CPU/memory/disk/network graphs. Good for at-a-glance health checks. |
+| `btm` (bottom) | Detailed per-process resource history, customizable widgets, vim-like keys. |
+
+For disk usage: `duf` gives a one-line-per-filesystem overview; `ncdu` (aliased as `du` with no args) lets you drill into directories interactively.
+
+For network monitoring: `bandwhich` shows per-process bandwidth usage in real time; `bmon` shows interface-level throughput.

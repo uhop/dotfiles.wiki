@@ -16,6 +16,8 @@ See "Kitty terminal" below if you run Kitty with `tmux` remotely.
 
 ## Micro
 
+**Why Micro?** It is small, TUI-based, available in system repositories, and uses natural GUI-like keybindings (<kbd>Ctrl+C</kbd>/<kbd>V</kbd>/<kbd>X</kbd>, <kbd>Ctrl+S</kbd>, <kbd>Ctrl+Q</kbd>) &mdash; no modal editing to learn. It is extensible with plugins (fzf, prettier) and a good fit for users coming from GUI editors. Vim is also installed as a fallback (universal on servers), but Micro is the daily driver set in `EDITOR` and `VISUAL`.
+
 Currently installed plugins (including the default ones) can be listed using:
 
 ```bash
