@@ -142,12 +142,12 @@ Available when `rsync` is installed:
 
 | Alias | Description |
 |---|---|
-| `cpg` | Copy with progress bar |
-| `mvg` | Move with progress bar (removes source) |
-| `rcp` | Recursive copy with progress |
-| `rmv` | Recursive move with progress |
-| `rup` | Recursive update (skip newer files) |
-| `rsy` | Recursive sync (update + delete extra) |
+| `cpg` | rsync copy with aggregate progress (`--info=progress2 --no-inc-recursive`) |
+| `mvg` | rsync move with aggregate progress (same flags + `--remove-source-files`) |
+| `rcp` | rsync copy with per-file progress (`-v --progress`) |
+| `rmv` | rsync move with per-file progress (same flags + `--remove-source-files`) |
+| `rup` | rsync update — skip newer files on receiver (`-u`) |
+| `rsy` | rsync sync — update + delete extraneous files on receiver (`-u --delete`) |
 
 ### Git shell aliases
 
@@ -202,7 +202,7 @@ Shortcuts that wrap git commands with colored output via `echoRun`:
 | `df` | `df -kh` |
 | `dd` | `dd status=progress` |
 | `free` | `free -m` |
-| `env` | `env \| sort` |
+| `env` | `env \| sort` (no args only; with args falls through to standard `env`) |
 | `path` | Print `$PATH` entries one per line |
 | `mic` | `micro` |
 | `lzd` | `lazydocker` |
