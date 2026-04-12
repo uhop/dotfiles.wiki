@@ -197,7 +197,7 @@ Shortcuts that wrap git commands with colored output via `echoRun`:
 
 | Alias | Description |
 |---|---|
-| `h` | `history` |
+| `h` | `pick` — interactive command reference (see [Utilities &sect; pick](Utilities#pick)) |
 | `j` | `jobs -l` |
 | `df` | `df -kh` |
 | `dd` | `dd status=progress` |

@@ -2,6 +2,27 @@
 
 Custom CLI utilities in `~/.local/bin/`. Bash utilities use [options.bash](https://github.com/uhop/options.bash) for option parsing and rich terminal output. Node.js utilities use [Bun](https://bun.sh/) as the runtime.
 
+## pick
+
+Interactive command reference. Presents available commands by topic via fzf, shows a doc line with options and arguments, lets you edit the command, then echoes and runs it.
+
+**Usage:**
+
+```bash
+pick              # list topics, pick one, then pick a command
+pick git          # jump to git commands
+pick rsync        # jump to rsync commands
+git pick          # same as pick git (via git-pick)
+h                 # alias for pick
+h git             # alias for pick git
+```
+
+**Flow:** fzf shows commands with descriptions. A preview pane shows extended docs (option flags, argument specs). On selection, commands without arguments execute immediately; commands that take arguments present an editable prompt pre-filled with the command — append flags and hit Enter.
+
+**Topics** are JSON files in `~/.local/share/pick/`, one per topic. Adding a topic is adding a file. Each entry has `cmd`, `desc`, optional `doc` (shown in preview), and optional `args` (false = execute immediately).
+
+Complementary to [pet](https://github.com/knqyf263/pet) (personal snippets with gist sync). `pick` is the curated dotfiles reference; `pet` is for ad-hoc snippets you save over time.
+
 ## System maintenance
 
 ### upd
