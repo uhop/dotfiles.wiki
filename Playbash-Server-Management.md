@@ -266,6 +266,21 @@ The operator is prompted once (before the run starts, with echo disabled). The p
 - **Multiple sudo calls in one playbook:** the runner injects the password on the **first** prompt only. This works because sudo natively caches the credential for ~5 minutes within the same PTY session — subsequent `sudo` calls reuse the cache and never re-prompt. If a playbook spaces sudo calls more than 5 minutes apart (the default `timestamp_timeout`), the cache expires and the next prompt is misidentified as a wrong-password retry. In practice this is not an issue: typical playbooks finish well within the window, and managed hosts use NOPASSWD sudoers rules so no prompt appears at all.
 - **Security:** the password lives only in Node process memory for the run's lifetime. It travels through the encrypted ssh channel to the PTY wrapper's stdin relay, never written to disk or logs. Sudo disables terminal echo before reading, so the password does not appear in the PTY output stream (verified with sudo-rs).
 
+### Sudo for `put` and `get`
+
+`put` and `get` also accept `--sudo` for transferring files to/from root-owned paths:
+
+```bash
+playbash put nuke --sudo ./nginx.conf /etc/nginx/nginx.conf
+playbash get nuke --sudo /etc/shadow
+playbash put all --sudo ./conf.d/ /etc/nginx/conf.d/
+```
+
+The mechanism differs from run/exec/push/debug: transfers use `sshRun` (non-PTY, `BatchMode=yes`), not the PTY wrapper. With `--sudo`, the remote command is wrapped in `sudo -S sh -c '...'` and the password is prepended to stdin as a single line ahead of the file content. `sudo -S` reads the password from stdin, then the remainder flows to the wrapped command (`cat >` for uploads, `cat`/`tar` for downloads).
+
+- **Wrong password** is detected via stderr patterns (`Sorry, try again` / `Authentication failed`), same as the PTY path.
+- **Local sudo** (reading a local root-owned file for `put`, or writing to a local root-owned path for `get`) is not supported. Workaround: `sudo cp /etc/shadow /tmp/shadow && playbash put ...`.
+
 ### Extending the sudo cache window
 
 If a playbook legitimately runs longer than 5 minutes between sudo calls, you can raise sudo's `timestamp_timeout` on the target host. Create a **separate** sudoers drop-in — do not edit `/etc/sudoers.d/chezmoi` (that file is chezmoi-managed and will be overwritten on next apply):
