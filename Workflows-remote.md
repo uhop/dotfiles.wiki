@@ -32,7 +32,7 @@ Quick reference:
 | `playbash run all daily` | Run the daily maintenance playbook on all hosts. |
 | `playbash run all weekly` | Run the weekly maintenance playbook on all hosts. |
 | `playbash exec all -- "command"` | Run an ad-hoc command on all hosts. |
-| `playbash push all` | Push playbooks to all hosts. |
+| `playbash push all ./script.sh` | Upload and run a local script on all hosts. |
 | `playbash put all local remote` | Transfer a file to all hosts. |
 | `playbash log` | View the latest run log. |
 
