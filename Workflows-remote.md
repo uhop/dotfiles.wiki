@@ -40,7 +40,7 @@ Quick reference:
 
 Playbash relies on two SSH features configured by this project:
 
-1. **Passwordless key-based access.** Every host in the inventory must accept key authentication without a password prompt. Playbash detects interactive `sudo`/`doas`/password prompts and kills the connection (by design, to avoid hanging playbooks).
+1. **Passwordless key-based access.** Every host in the inventory must accept key authentication without a password prompt. By default, playbash detects interactive `sudo`/`doas`/password prompts and kills the connection to avoid hanging playbooks. For hosts that need a sudo password, pass `--sudo` — playbash prompts once and injects the password when sudo asks (see [Playbash &sect; Sudo support](Playbash-Server-Management#sudo-support)).
 
 2. **Connection multiplexing.** The `ControlMaster auto` / `ControlPersist 5m` settings in `~/.ssh/config` allow playbash to reuse a single connection per host across multiple operations (pre-flight check, playbook run, sidecar fetch, file transfers). Without multiplexing, each SSH invocation performs a full handshake, which slows fan-out significantly and can trigger rate limits on hosts with `MaxStartups` set.
 

@@ -44,6 +44,7 @@ All commands follow `playbash <cmd> <targets> <rest>` — targets always come fi
 | `-n, --lines N` | live output rectangle height (default 5 for run/push/debug; 0 for exec) |
 | `-p, --parallel N` | max concurrent hosts in fan-out (default 0 = unlimited) |
 | `--self` | allow running on the local host (refused by default) |
+| `--sudo` | prompt for a password and inject it when sudo/doas asks (see [Sudo support](#sudo-support)) |
 | `-N, --no-precheck` | skip the ssh connectivity pre-flight check |
 
 ### Path templates
@@ -247,6 +248,23 @@ Add to crontab for scheduled maintenance:
 
 When cron runs without a tty, the runner falls back to plain (non-rectangle, non-color) output suitable for log capture.
 
+## Sudo support
+
+By default, playbash detects interactive password prompts (sudo, doas, generic `Password:`) and kills the process — hosts that need a password show `needs sudo` in the summary. This is the right default for managed hosts where NOPASSWD sudoers rules are pre-configured.
+
+For hosts that require a password, pass `--sudo`:
+
+```bash
+playbash exec nuke --sudo 'sudo apt update'
+playbash run all daily --sudo
+```
+
+The operator is prompted once (before the run starts, with echo disabled). The password is injected into each host's PTY when the sudo/doas prompt appears. In fan-out mode, the same password is used for all hosts.
+
+- **Correct password:** sudo authenticates, the playbook continues normally.
+- **Wrong password:** detected via `Authentication failed` / `Sorry, try again` or a second prompt. The host is killed with `wrong password` status within ~3 seconds.
+- **Security:** the password lives only in Node process memory for the run's lifetime. It travels through the encrypted ssh channel to the PTY wrapper's stdin relay, never written to disk or logs. Sudo disables terminal echo before reading, so the password does not appear in the PTY output stream (verified with sudo-rs).
+
 ## Design notes
 
-The technical rationale (PTY allocation, OSC-query bug, CRLF rectangle bug, docker-ce silent break, sidecar protocol, etc.) lives in [`dev-docs/playbash-design.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-design.md). The milestone log is in [`dev-docs/playbash-roadmap.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-roadmap.md) (v1–v3 complete).
+The technical rationale (PTY allocation, OSC-query bug, CRLF rectangle bug, docker-ce silent break, sidecar protocol, etc.) lives in [`dev-docs/playbash-design.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-design.md). The milestone log is in [`dev-docs/done/playbash-roadmap.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/done/playbash-roadmap.md) (v1–v3 complete).
