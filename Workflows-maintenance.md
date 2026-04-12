@@ -48,8 +48,8 @@ On Linux, if Docker fails with an AppArmor error, `dcm` automatically runs `sudo
 Daily and weekly cron jobs run across the fleet via playbash:
 
 ```bash
-playbash run all daily    # chezmoi update, dcms, upd -y
-playbash run all weekly   # chezmoi update, dcms, upd -cy
+playbash run all daily    # chezmoi update, dcms, upd -ry
+playbash run all weekly   # chezmoi update, dcms, upd -cry
 ```
 
 Each host produces a structured summary (reboots needed, warnings, actions taken). See [Playbash Server Management](Playbash-Server-Management) for inventory setup and log viewing.
