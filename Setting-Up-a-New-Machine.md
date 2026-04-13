@@ -93,6 +93,18 @@ chmod 644 ~/.ssh/id_ed25519.pub
 
 Alternatively, generate a separate key pair on each machine and add all public keys to GitHub &mdash; chezmoi will distribute them to `authorized_keys` on every managed host.
 
+### Sensitive files (secrets, credentials)
+
+Files like `~/.env`, `~/.msmtprc`, and `~/.ssh/age.key` contain secrets that can't live in git. When machines can reach each other, `scp` or `playbash put` works. When they can't, use **[jot](Jot#sharing-sensitive-files-across-machines)** as a secure intermediary &mdash; files are encrypted and stored on S3.
+
+Once the encryption key and AWS credentials (`~/.env`) are on the new machine, pull everything else with `jot get`:
+
+```bash
+jot get sys/msmtprc && mv msmtprc ~/.msmtprc && chmod 600 ~/.msmtprc
+```
+
+See [Jot &mdash; Sharing sensitive files](Jot#sharing-sensitive-files-across-machines) for naming conventions and the full workflow.
+
 ## SSH server hardening
 
 After key-based access is working, disable password authentication and root login on each remote host. **Test your key access first** &mdash; getting this wrong locks you out.

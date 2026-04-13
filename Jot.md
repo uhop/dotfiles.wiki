@@ -59,3 +59,80 @@ If no arguments are provided, `jot` lists available files. If only one argument 
 | `.gz` | Gzip compressed file |
 | `.xz` | XZ compressed file |
 | `.zst` | Zstandard compressed file |
+
+## Sharing sensitive files across machines
+
+Sensitive per-machine files (`~/.env`, `~/.msmtprc`, `~/.ssh/age.key`, API tokens, SSL certificates) can't live in git or chezmoi. When machines can't reach each other directly (different networks, NAT, cloud instances), `jot` serves as a secure intermediary &mdash; files are encrypted at rest on S3 and in transit over HTTPS.
+
+### Naming convention
+
+Use a `sys/` prefix to separate shared system files from personal notes:
+
+```
+sys/env.gz.age           # ~/.env
+sys/msmtprc.gz.age       # ~/.msmtprc
+sys/age-key.age          # ~/.ssh/age.key (tiny, no compression needed)
+sys/ssh-config-d.tar.age # ~/.ssh/config.d/* bundled as a tarball
+```
+
+`jot list sys/` shows only system files.
+
+### Uploading
+
+```bash
+jot put ~/.msmtprc sys/msmtprc.gz.age
+```
+
+The extension chain drives encoding: `.gz.age` means gzip then age-encrypt.
+
+### Downloading
+
+```bash
+jot get sys/msmtprc
+mv msmtprc ~/.msmtprc
+chmod 600 ~/.msmtprc
+```
+
+Jot does not preserve Unix permissions &mdash; S3 has no concept of file modes. Set permissions explicitly after download.
+
+| File | Permissions |
+|---|---|
+| `~/.env` | `600` |
+| `~/.msmtprc` | `600` |
+| `~/.ssh/age.key` | `600` |
+| `~/.ssh/config.d/*` | `644` (directory `700`) |
+
+### Updating a shared file
+
+```bash
+jot edit sys/env           # download, edit in $EDITOR, re-upload
+jot put ~/.env sys/env.gz.age -y   # overwrite without confirmation
+```
+
+### Bundling directories
+
+Jot handles flat files. For directories, tar before upload:
+
+```bash
+# Upload
+tar czf /tmp/config-d.tar.gz -C ~/.ssh config.d
+jot put /tmp/config-d.tar.gz sys/ssh-config-d.tar.gz.age
+rm /tmp/config-d.tar.gz
+
+# Download
+jot get sys/ssh-config-d
+tar xzf ssh-config-d.tar.gz -C ~/.ssh
+rm ssh-config-d.tar.gz
+```
+
+### Encryption keys
+
+Jot encrypts with the first key it finds: `~/.ssh/age.key`, then `~/.ssh/id_rsa.pub` (fallback). All machines that need to decrypt a file must share the same key. See [Setting Up a New Machine &mdash; Distributing keys](Setting-Up-a-New-Machine#distributing-keys-across-your-own-computers) for key distribution.
+
+### Bootstrap sequence
+
+A brand-new machine has no keys and no AWS credentials. The first secrets must arrive out-of-band &mdash; via `scp`, `playbash put`, USB, or a password manager. Once `~/.env` (AWS creds) and the encryption key are in place, `jot get` unlocks everything else:
+
+```
+out-of-band → ~/.env + age.key → jot get sys/msmtprc → jot get sys/... → done
+```
