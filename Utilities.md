@@ -119,52 +119,7 @@ ollama-sync [options]
 
 ### dcm
 
-Manage Docker Compose setups. Handles pulling, updating, stopping, and restarting services with automatic AppArmor recovery on Linux.
-
-**Usage:**
-
-```
-dcm                          # Update current dir (pull + up)
-dcm update ~/servers/monitor # Update specific setup
-dcm status ~/servers         # Status for all setups under ~/servers
-dcm prune                    # Prune unused Docker images globally
-dcm down                     # Bring down current setup
-```
-
-**Commands:**
-
-| Command | Description |
-|---|---|
-| `update`, `u` | Pull images, recreate changed containers (default) |
-| `down`, `d` | Compose down (stop and remove) |
-| `stop` | Compose stop (pause without removing) |
-| `start` | Compose start (resume stopped services) |
-| `restart` | Compose restart |
-| `status`, `s` | Compose ps (show running services) |
-| `prune`, `p` | Prune unused Docker images globally |
-
-**Options:**
-
-| Option | Description |
-|---|---|
-| `--force` | Pass `--force-recreate` to `docker compose up` |
-| `-n, --dry-run` | Show commands without running |
-
-If no command is given, `update` is the default. The optional `[dir]` argument defaults to the current directory. If the directory itself contains a compose file (`compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`), that stack is used. Otherwise, `dcm` scans immediate subdirectories for compose files and operates on each one.
-
-On Linux, if a Docker operation fails with an AppArmor-related error (`permission denied` / `cannot kill container`), `dcm` automatically runs `sudo aa-remove-unknown` and retries once. This is the *fail-safe* path; the *eager* path is `upd`/`cln` detecting an AppArmor upgrade and running `aa-remove-unknown` immediately, before docker has a chance to fail. Both paths are described under [Playbash Server Management](Playbash-Server-Management).
-
-### dcms
-
-`dcm` against every setup under `~/servers/`. Equivalent to `dcm ~/servers` with the standard `dcm` defaults. Skipped silently if `~/servers` does not exist.
-
-**Usage:**
-
-```bash
-dcms
-```
-
-Used as the docker step inside `playbash-daily` and `playbash-weekly`.
+Manage Docker Compose setups with automatic AppArmor recovery on Linux. See **[dcm](Dcm)** for full documentation.
 
 ### clean-completions
 
@@ -180,166 +135,21 @@ clean-completions
 
 ### setup-periodic
 
-Set up periodic scheduled tasks using systemd timers (Linux) or launchd system daemons (macOS). Creates the scheduler config, enables the timer, and checks for msmtp as a prerequisite.
-
-**Usage:**
-
-```bash
-setup-periodic daily "playbash run @self daily --report"
-setup-periodic weekly "playbash run @self weekly --report"
-setup-periodic --list
-setup-periodic --remove daily
-```
-
-**Options:** `--email ADDRESS` (notification recipient), `--time HH:MM` (default 04:00), `--list`, `--remove NAME`, `-v`, `-h`.
-
-See [Workflows: maintenance &mdash; Scheduled maintenance](Workflows-maintenance#scheduled-maintenance) for full setup instructions.
-
-### Notification wrappers
-
-Three wrappers for different contexts. All email via `sendmail` (msmtp) and are silent on clean success.
-
-| Wrapper | Used by | What it does |
-|---------|---------|--------------|
-| `notify-playbash` | `setup-periodic` (playbash tasks) | Runs `playbash --report`, emails if exit non-zero or report non-empty |
-| `notify-on-failure` | `setup-periodic` (generic tasks on macOS/cron) | Runs a command, emails captured output on non-zero exit |
-| `notify-systemd-failure` | `email-notify@.service` (Linux) | Reads `journalctl` for the failed unit, emails via `sendmail` |
+Set up periodic scheduled tasks using systemd timers (Linux) or launchd system daemons (macOS). See **[setup-periodic](Setup-Periodic)** for full documentation, schedule syntax, and notification wrappers.
 
 ## File operations
 
 ### imop
 
-Optimize and convert images for the web. Automatically selects the best available tool for each format with fallback chains.
-
-**Usage:**
-
-```
-imop photo.jpg                # Optimize in place
-imop photo.jpg out.jpg        # Optimize to new file
-imop photo.jpg photo.webp     # Convert to WebP
-imop images/                  # Batch optimize in place
-imop images/ output/          # Batch to output dir
-imop --to webp images/        # Batch convert to WebP
-```
-
-**Commands:**
-
-| Command | Description |
-|---|---|
-| `optimize`, `o` | Re-compress in same format (default) |
-| `convert`, `c` | Convert to format of output file |
-| `batch`, `b` | Process all images in a directory |
-
-Commands can be omitted — `imop` infers the operation from arguments (file vs directory, same vs different extension).
-
-**Options:**
-
-| Option | Description |
-|---|---|
-| `-q, --quality N` | Quality 0–100 (default: 80) |
-| `--lossy` | Force lossy compression |
-| `--lossless` | Force lossless compression |
-| `--best` | Use slow-but-best compressor (`guetzli`/`zopflipng`) |
-| `--to EXT` | Target format for batch conversion |
-| `--suffix TAG` | Append tag to output names |
-| `-j, --jobs N` | Parallel jobs for batch (default: 1, 0 = nproc) |
-| `-n, --dry-run` | Show commands without running |
-
-**Tools (preference order):**
-
-| Format | Mode | Tools |
-|---|---|---|
-| JPEG | lossless | `jpegoptim` |
-| JPEG | lossy | `mozjpeg` (cjpeg) > `jpegoptim` |
-| JPEG | best | `guetzli` (very slow, quality ≥ 84) |
-| PNG | lossless | `oxipng` > `optipng` |
-| PNG | lossy | `pngquant` + `oxipng` > `pngquant` + `optipng` |
-| PNG | best | `zopflipng` (very slow) |
-| WebP | | `cwebp` |
-| AVIF | | `avifenc` |
+Optimize and convert images for the web. Automatically selects the best available tool for each format with fallback chains. See **[imop](Imop)** for full documentation, supported formats, and tool preference chains.
 
 ### arx
 
-View and extract archives of various types. Handles compression and archive formats automatically.
-
-**Usage:**
-
-```
-arx archive.tar.gz          # List contents (default)
-arx l archive.tar.gz        # List contents
-arx list archive.tar.gz     # List contents
-arx extract archive.tar.gz  # Extract to current directory
-arx x archive.tar.gz ./dir  # Extract to a specific directory
-```
-
-**Commands:**
-
-| Command | Description | Arguments |
-|---|---|---|
-| `list`, `l` | List available files (default) | `file-name` |
-| `extract`, `x` | Extract all files | `file-name [path-to]` |
-
-**Options:**
-
-| Option | Description |
-|---|---|
-| `-v, --version` | Show version |
-| `-h, --help` | Show help |
-
-**Supported formats:**
-
-- **Tar archives:** `.tar.br`, `.tar.bz2`, `.tar.gz`, `.tar.xz`, `.tar.zst`, `.tar`, `.tbz2`, `.tgz`
-- **Archives:** `.7z`, `.deb`, `.rar`, `.zip`
-- **Single files:** `.br`, `.bz2`, `.gz`, `.xz`, `.zst`, `.Z`
+View and extract archives of various types. Handles compression and archive formats automatically. See **[arx](Arx)** for full documentation and supported formats.
 
 ### jot
 
-Encrypted notes editor using AWS S3 as storage. Files are decoded by extension — for example, `notes.md.gz.age` is decrypted by `age`, decompressed by `gzip`, edited, then re-encoded and uploaded.
-
-**Usage:**
-
-```
-jot                            # List files (default)
-jot notes                      # Edit file (prefix match)
-jot edit notes.md.gz.age       # Edit file
-jot list [prefix]              # List files
-jot get notes                  # Download to current directory
-jot put local.md remote.md     # Upload file
-jot delete notes.md.gz.age     # Delete file
-jot rename old.md new.md       # Rename file
-```
-
-**Commands:**
-
-| Command | Description | Arguments |
-|---|---|---|
-| `edit`, `e` | Edit file | `file_name` |
-| `list`, `l` | List available files | `[prefix]` |
-| `get`, `g` | Download to current directory | `file_name` |
-| `put`, `p` | Upload local file | `from_name to_name` |
-| `delete`, `del`, `rm`, `d` | Delete file | `file_name` |
-| `rename`, `mv`, `r` | Rename file | `from_name to_name` |
-
-**Options:**
-
-| Option | Description |
-|---|---|
-| `-x, --exact` | Exact file name match (no prefix search) |
-| `-y, --yes` | Create new file without confirmation |
-| `-n, --no` | Don't create new file |
-| `-v, --version` | Show version |
-| `-h, --help` | Show help |
-
-**Environment variables:**
-
-| Variable | Default | Description |
-|---|---|---|
-| `JOT_AWS_S3_BUCKET` | *(required)* | AWS S3 bucket name |
-| `JOT_AGE_KEY` | `~/.ssh/age.key` | Age encryption key |
-| `JOT_SSH_PUB` | `~/.ssh/id_rsa.pub` | SSH public key (fallback for encryption) |
-| `JOT_SSH_PRV` | `~/.ssh/id_rsa` | SSH private key (fallback for decryption) |
-
-**Supported codecs:** `.age`, `.br`, `.bz2`, `.gz`, `.xz`, `.zst`
+Encrypted notes editor using AWS S3 as storage. Files are decoded by extension. See **[jot](Jot)** for full documentation, environment variables, and supported codecs.
 
 ## Directory operations
 
