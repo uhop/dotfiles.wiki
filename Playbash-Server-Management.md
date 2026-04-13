@@ -244,8 +244,8 @@ hosts:
 Each managed host runs its own timer via `setup-periodic`:
 
 ```bash
-setup-periodic daily "playbash run @self daily --report"
-setup-periodic weekly "playbash run @self weekly --report"
+setup-periodic daily "4:00 mo-sa" "playbash run @self daily --report"
+setup-periodic weekly "4:00 su" "playbash run @self weekly --report"
 ```
 
 `@self` resolves to the local hostname and runs locally (no SSH). `--report` produces a plain-text summary of actionable events for the notification wrapper. See [Workflows: maintenance](Workflows-maintenance#scheduled-maintenance) for full setup instructions, fleet-wide deployment, and notification details.
@@ -253,7 +253,7 @@ setup-periodic weekly "playbash run @self weekly --report"
 Fleet-wide setup from an operator machine:
 
 ```bash
-playbash exec all -- setup-periodic daily "playbash run @self daily --report"
+playbash exec all -- setup-periodic daily "4:00 mo-sa" "playbash run @self daily --report"
 ```
 
 When running without a tty, the runner falls back to plain (non-rectangle, non-color) output suitable for log capture.

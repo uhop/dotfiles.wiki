@@ -52,13 +52,11 @@ Daily and weekly maintenance runs automatically on always-on machines (servers, 
 Use `setup-periodic` to create systemd timers (Linux) or launchd system daemons (macOS):
 
 ```bash
-setup-periodic daily "playbash run @self daily --report"
-setup-periodic weekly "playbash run @self weekly --report"
+setup-periodic daily "4:00 mo-sa" "playbash run @self daily --report"
+setup-periodic weekly "4:00 su" "playbash run @self weekly --report"
 ```
 
-`@self` resolves to the local hostname and runs the playbook locally (no SSH). `--report` produces a plain-text summary of actionable events &mdash; the notification wrapper emails it if anything needs attention.
-
-Default schedule: daily Mon-Sat at 04:00, weekly Sunday at 04:00. Override with `--time HH:MM`.
+`@self` resolves to the local hostname and runs the playbook locally (no SSH). `--report` produces a plain-text summary of actionable events &mdash; the notification wrapper emails it if anything needs attention. The schedule (`4:00 mo-sa`, `4:00 su`) is a positional argument &mdash; see [setup-periodic](Setup-Periodic) for the full schedule syntax.
 
 **Prerequisites:** `msmtp` must be installed for email notifications. `setup-periodic` checks for it and fails with install instructions if missing.
 
@@ -75,8 +73,8 @@ After installing msmtp, configure `~/.msmtprc` with your SMTP credentials (mode 
 Set up all managed Linux hosts at once:
 
 ```bash
-playbash exec all -- setup-periodic daily "playbash run @self daily --report"
-playbash exec all -- setup-periodic weekly "playbash run @self weekly --report"
+playbash exec all -- setup-periodic daily "4:00 mo-sa" "playbash run @self daily --report"
+playbash exec all -- setup-periodic weekly "4:00 su" "playbash run @self weekly --report"
 ```
 
 On macOS hosts, `setup-periodic` needs `sudo` for system daemons. Set up macOS hosts individually via SSH.
@@ -95,7 +93,7 @@ On Linux: `systemctl --user list-timers` for detailed status.
 Hosts not in the inventory (no chezmoi, no local timers) can be maintained via operator fan-out:
 
 ```bash
-setup-periodic daily "playbash push unmanaged-hosts daily-script --report"
+setup-periodic daily "4:00 mo-sa" "playbash push unmanaged-hosts daily-script --report"
 ```
 
 This runs on the operator machine and pushes the playbook to the targets. Requires the operator machine to be up at run time.
