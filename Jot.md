@@ -109,21 +109,25 @@ jot edit sys/env           # download, edit in $EDITOR, re-upload
 jot put ~/.env sys/env.gz.age -y   # overwrite without confirmation
 ```
 
-### Bundling directories
+### Directories
 
-Jot handles flat files. For directories, tar before upload:
+Jot supports directories via `tar`. When the local path is a directory, `jot put` auto-tars it before encoding; `jot get` auto-extracts when the codec chain includes `.tar`:
 
 ```bash
-# Upload
-tar czf /tmp/config-d.tar.gz -C ~/.ssh config.d
-jot put /tmp/config-d.tar.gz sys/ssh-config-d.tar.gz.age
-rm /tmp/config-d.tar.gz
+# Upload — jot detects a directory, auto-tars
+jot put ~/.ssh/config.d sys/ssh-config-d.tar.gz.age
 
-# Download
+# Download — decrypts, decompresses, extracts
 jot get sys/ssh-config-d
-tar xzf ssh-config-d.tar.gz -C ~/.ssh
-rm ssh-config-d.tar.gz
 ```
+
+Prefix matching controls how far the codec chain is unwound:
+
+| Command | Result |
+|---|---|
+| `jot get sys/ssh-config-d` | directory `ssh-config-d/` (full decode) |
+| `jot get sys/ssh-config-d.tar` | file `ssh-config-d.tar` (no extract) |
+| `jot get sys/ssh-config-d.tar.gz` | file `ssh-config-d.tar.gz` (decrypt only) |
 
 ### Encryption keys
 
