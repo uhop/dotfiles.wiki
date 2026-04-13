@@ -1,6 +1,6 @@
 # Workflows: maintenance
 
-Keeping systems up to date and healthy. For detailed command options see [Utilities](Utilities). For multi-host orchestration see [Playbash Server Management](Playbash-Server-Management).
+Keeping systems up to date and healthy. For detailed command options see [Utilities](Utilities). For multi-host orchestration see [Playbash Server Management](Playbash-Server-Management). For periodic task scheduling see [Scheduled maintenance](#scheduled-maintenance) below.
 
 ## Updating software
 
@@ -43,9 +43,82 @@ Docker Compose setups live under `~/servers/`. Each subdirectory contains a `com
 
 On Linux, if Docker fails with an AppArmor error, `dcm` automatically runs `sudo aa-remove-unknown` and retries.
 
-## Multi-host maintenance
+## Scheduled maintenance
 
-Daily and weekly cron jobs run across the fleet via playbash:
+Daily and weekly maintenance runs automatically on always-on machines (servers, home-lab hosts). Each managed host runs its own timer &mdash; no dependence on an operator machine being up.
+
+### Setting up timers
+
+Use `setup-periodic` to create systemd timers (Linux) or launchd system daemons (macOS):
+
+```bash
+setup-periodic daily "playbash run @self daily --report"
+setup-periodic weekly "playbash run @self weekly --report"
+```
+
+`@self` resolves to the local hostname and runs the playbook locally (no SSH). `--report` produces a plain-text summary of actionable events &mdash; the notification wrapper emails it if anything needs attention.
+
+Default schedule: daily Mon-Sat at 04:00, weekly Sunday at 04:00. Override with `--time HH:MM`.
+
+**Prerequisites:** `msmtp` must be installed for email notifications. `setup-periodic` checks for it and fails with install instructions if missing.
+
+| Platform | Install msmtp |
+|----------|---------------|
+| Debian/Ubuntu | `sudo apt install msmtp msmtp-mta` |
+| Fedora/RHEL | `sudo dnf install msmtp` |
+| macOS | `brew install msmtp` |
+
+After installing msmtp, configure `~/.msmtprc` with your SMTP credentials (mode 0600).
+
+### Fleet-wide setup
+
+Set up all managed Linux hosts at once:
+
+```bash
+playbash exec all -- setup-periodic daily "playbash run @self daily --report"
+playbash exec all -- setup-periodic weekly "playbash run @self weekly --report"
+```
+
+On macOS hosts, `setup-periodic` needs `sudo` for system daemons. Set up macOS hosts individually via SSH.
+
+### Managing timers
+
+```bash
+setup-periodic --list              # show active periodic tasks
+setup-periodic --remove daily      # remove a task
+```
+
+On Linux: `systemctl --user list-timers` for detailed status.
+
+### Unmanaged hosts
+
+Hosts not in the inventory (no chezmoi, no local timers) can be maintained via operator fan-out:
+
+```bash
+setup-periodic daily "playbash push unmanaged-hosts daily-script --report"
+```
+
+This runs on the operator machine and pushes the playbook to the targets. Requires the operator machine to be up at run time.
+
+### How notifications work
+
+- **Clean run (all ok, no actionable events):** silent &mdash; no email.
+- **Failure or actionable events (reboot, stuck, errors):** the notification wrapper emails a plain-text summary.
+
+Three notification paths depending on the task type:
+
+| Task type | Linux (systemd) | macOS (launchd) |
+|-----------|-----------------|-----------------|
+| Playbash | `notify-playbash` wrapper | `notify-playbash` wrapper |
+| Generic script | `OnFailure=email-notify@%n.service` | `notify-on-failure` wrapper |
+
+### Running playbooks directly
+
+Running `playbash-daily` directly (instead of `playbash run @self daily`) is possible but loses: `--report` notification summary, stuck-process detection, sidecar event collection, and log capture. For scheduled tasks, always use the `playbash run` form.
+
+### Multi-host ad-hoc runs
+
+For one-off runs from an operator machine (not scheduled):
 
 ```bash
 playbash run all daily    # chezmoi update, dcms, upd -ry

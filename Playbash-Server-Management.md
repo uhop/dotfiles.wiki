@@ -14,6 +14,8 @@ playbash run croc,mini,nuke daily       # comma-separated list
 playbash run linux daily                # group from inventory
 playbash run all daily                  # implicit `all` group, skips self
 playbash run all daily --self           # include self (runs locally, not via ssh)
+playbash run @self daily                # local run (@self implies --self)
+playbash run @self daily --report       # local run + plain-text report on stdout
 playbash exec all -- uname -a           # one-shot command on every host
 playbash push nuke ./setup.sh           # upload and run a custom script
 playbash put all ./config.json /etc/app/config.json  # distribute a file
@@ -45,6 +47,7 @@ All commands follow `playbash <cmd> <targets> <rest>` — targets always come fi
 | `-p, --parallel N` | max concurrent hosts in fan-out (default 0 = unlimited) |
 | `--self` | allow running on the local host (refused by default) |
 | `--sudo` | prompt for a password and inject it when sudo/doas asks (see [Sudo support](#sudo-support)) |
+| `--report` | write a plain-text summary of actionable events to stdout (run/push only) |
 | `-N, --no-precheck` | skip the ssh connectivity pre-flight check |
 
 ### Path templates
@@ -113,6 +116,8 @@ Lives at `~/.config/playbash/inventory.json` (chezmoi-managed if you want it sha
 - **Array of strings** — group. Members are host names. Groups don't recurse.
 
 The implicit **`all`** group expands to every host entry (alphabetically), excluding groups. Self-exclusion is the default; pass `--self` to include the local host.
+
+The special target **`@self`** resolves to the local hostname and implies `--self`. It's the standard form for scheduled local runs (`playbash run @self daily --report`). Works in mixed target lists too: `playbash run @self,host2 daily`.
 
 ### Managed vs vanilla hosts
 
@@ -234,19 +239,24 @@ hosts:
 17 ok · 0 warn · 1 fail
 ```
 
-## Cron / scheduled runs
+## Scheduled runs
 
-Add to crontab for scheduled maintenance:
+Each managed host runs its own timer via `setup-periodic`:
 
-```cron
-# Daily at 3 AM
-0 3 * * * /home/eugene/.local/bin/playbash run all daily
-
-# Weekly (Sundays at 4 AM)
-0 4 * * 0 /home/eugene/.local/bin/playbash run all weekly
+```bash
+setup-periodic daily "playbash run @self daily --report"
+setup-periodic weekly "playbash run @self weekly --report"
 ```
 
-When cron runs without a tty, the runner falls back to plain (non-rectangle, non-color) output suitable for log capture.
+`@self` resolves to the local hostname and runs locally (no SSH). `--report` produces a plain-text summary of actionable events for the notification wrapper. See [Workflows: maintenance](Workflows-maintenance#scheduled-maintenance) for full setup instructions, fleet-wide deployment, and notification details.
+
+Fleet-wide setup from an operator machine:
+
+```bash
+playbash exec all -- setup-periodic daily "playbash run @self daily --report"
+```
+
+When running without a tty, the runner falls back to plain (non-rectangle, non-color) output suitable for log capture.
 
 ## Sudo support
 
