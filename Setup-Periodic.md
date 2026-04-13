@@ -5,10 +5,10 @@ Set up periodic scheduled tasks using systemd timers (Linux) or launchd system d
 ## Usage
 
 ```bash
-setup-periodic daily "4:00" "playbash run @self daily --report"
-setup-periodic weekly "4:00 su" "playbash run @self weekly --report"
-setup-periodic --list
-setup-periodic --remove daily
+setup-periodic add daily "4:00" "playbash run @self daily --report"
+setup-periodic add weekly "4:00 su" "playbash run @self weekly --report"
+setup-periodic list
+setup-periodic remove daily
 ```
 
 ## Schedule format
@@ -28,20 +28,26 @@ Day names: `mo` `tu` `we` `th` `fr` `sa` `su` (3-char aliases like `mon`, `tue` 
 ### Examples
 
 ```bash
-setup-periodic maint "4:00 mo-sa" "playbash run @self daily --report"
-setup-periodic weekly "4:00 su" "playbash run @self weekly --report"
-setup-periodic backup 4h "/path/to/backup"
-setup-periodic health 15m "health-check"
-setup-periodic report "6:00 1,15" "generate-report"
+setup-periodic add maint "4:00 mo-sa" "playbash run @self daily --report"
+setup-periodic add weekly "4:00 su" "playbash run @self weekly --report"
+setup-periodic add backup 4h "/path/to/backup"
+setup-periodic add health 15m "health-check"
+setup-periodic add report "6:00 1,15" "generate-report"
 ```
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `add` (alias `a`) | Create a periodic task |
+| `list` (alias `ls`) | List active periodic tasks |
+| `remove` (alias `rm`) | Remove a periodic task |
 
 ## Options
 
 | Option | Description |
 |---|---|
-| `--email ADDRESS` | Notification email address |
-| `--list` | List active periodic tasks |
-| `--remove NAME` | Remove a periodic task |
+| `--email ADDRESS` | Notification email address (with `add`) |
 | `-v, --version` | Show version |
 | `-h, --help` | Show help |
 
