@@ -23,7 +23,7 @@ dcm down                     # Bring down current setup
 | `stop` | Compose stop (pause without removing) |
 | `start` | Compose start (resume stopped services) |
 | `restart` | Compose restart |
-| `status`, `s` | Compose ps (show running services) |
+| `status`, `s` | Compact per-service status (✓ / ✗, including stopped) |
 | `prune`, `p` | Prune unused Docker images globally |
 | `rollback`, `r` | Roll back to previous image versions (not yet implemented) |
 
@@ -48,14 +48,22 @@ When no images changed, it prints `no images changed`.
 
 ## Service status
 
-After `docker compose up -d`, `dcm` shows a compact status line per service:
+`dcm status` and the post-update display share the same compact per-service summary — one line per service, much shorter than `docker compose ps`'s tabular output. Stopped/exited containers are included so a fully-down stack is visible at a glance.
 
 ```
-  ✓ nginx: Up 2 seconds
-  ✓ postgres: Up 8 hours
+Status: monitor
+  ✓ nginx: Up 2 hours (healthy)
+  db: running (unhealthy)
+  ✗ worker: exited — Exited (0) 30 seconds ago
+  ✓ cache: Up 1 day
 ```
 
-Non-running services show `✗` and unhealthy services are highlighted.
+- `✓` (green) — running normally.
+- No symbol, warning color — running but the healthcheck reports `unhealthy`.
+- `✗` (red) — not running (`exited`, `created`, `dead`, etc.); the trailing text is the raw status string for context.
+- `(no services)` — the stack defines no services, or `docker compose ps` returned nothing.
+
+When the target directory contains multiple compose stacks (or you point `dcm status` at a parent dir), each stack gets its own `Status: <name>` heading and the dispatcher prints a final `Results: N succeeded, M failed` line.
 
 ## Directory scanning
 
