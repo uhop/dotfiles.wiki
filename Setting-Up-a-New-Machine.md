@@ -55,12 +55,13 @@ Host *
   UseKeychain yes
 ```
 
-On **Linux**, the SSH agent is typically started by the desktop session. If not:
+On **Linux**, this project installs `ssh-agent` as a systemd user service (see [After setup: what's running](#after-setup-whats-running) below and [Shell Environment &sect; SSH agent (Linux)](Shell-Environment#ssh-agent-linux)). Once dotfiles are applied, the agent starts automatically at login — no `eval "$(ssh-agent -s)"` needed. Add keys with:
 
 ```bash
-eval "$(ssh-agent -s)"
 ssh-add ~/.ssh/id_ed25519
 ```
+
+Keys stay loaded until logout.
 
 ### Distributing keys to remote hosts
 
@@ -231,6 +232,49 @@ Reboot after `chezmoi init --apply`. The chezmoi run scripts install system pack
 
 See [Platform Notes](Platform-Notes) for additional Ubuntu post-install steps (fonts, video codecs, clipboard tools) and macOS specifics (switching the default shell to bash).
 
+## After setup: what's running
+
+A glance-able overview of what lands on a machine after `chezmoi init --apply` finishes — so there are no surprises. Each row links to the file or wiki page with full details.
+
+### Services enabled (Linux)
+
+| Service | Scope | Purpose | Source |
+|---|---|---|---|
+| `ssh-agent.service` + `.socket` | **user** (systemd) | Socket-activated `ssh-agent`; one per login, listens at `$XDG_RUNTIME_DIR/ssh-agent.socket`. Overrides any distro-shipped unit so systemd user env publishes the right `SSH_AUTH_SOCK`. See [Shell Environment &sect; SSH agent (Linux)](Shell-Environment#ssh-agent-linux). | `dot_config/systemd/user/ssh-agent.{service,socket}` |
+| `email-notify@.service` | user (systemd) | Template unit used by [periodic task](Setup-Periodic) notification wrappers — emails `journalctl` context on unit failure. Instantiated per failing unit, not always-on. | `dot_config/systemd/user/email-notify@.service` |
+| Periodic tasks you add | user (systemd) / launchd | `setup-periodic add ...` creates timers for daily/weekly maintenance (`playbash run @self daily --report` etc.). None installed by default — you opt in per host. See [Workflows: maintenance &sect; Scheduled maintenance](Workflows-maintenance#scheduled-maintenance). | created on demand |
+
+On **macOS** the systemd units are not deployed (`.chezmoiignore` excludes `.config/systemd` on non-Linux). `ssh-agent` is provided by the OS Keychain / launchd integration; see [SSH key setup](#ssh-key-setup) above.
+
+### System configuration written
+
+| What | Where | Why |
+|---|---|---|
+| Passwordless `sudo` rules | `/etc/sudoers.d/chezmoi` | Lets maintenance commands (`upd`, `dcm`, restart docker/containerd, etc.) run without a password prompt. Platform-specific command set. |
+| `doas` config (if installed) | `/etc/doas.conf` | Same idea via `doas`; aliased to `sudo` in shells. Opt-in: install `opendoas` to activate. See [Application Notes &sect; passwordless privilege escalation](Application-Notes#passwordless-privilege-escalation-sudoersd-default-and-doas-opt-in). |
+| SSH `authorized_keys` | `~/.ssh/authorized_keys` | Rendered from GitHub-registered keys for `GITHUB_USERNAME`. Any key you upload to GitHub grants access to every chezmoi-managed machine. |
+| SSH client config | `~/.ssh/config`, `~/.ssh/config.d/` | Connection multiplexing by default; per-host overrides go in `config.d/`. See [SSH client configuration](#ssh-client-configuration). |
+| `etckeeper` (if installed) | `/etc/.git` | Tracks `/etc` in git. Commits happen on package install. |
+
+### User environment
+
+| What | Where | Notes |
+|---|---|---|
+| Shell environment | `~/.bashrc`, `~/.bash_aliases` | Exports (`EDITOR`, `FORCE_COLOR`, `GITHUB_USERNAME`, `JOT_AWS_S3_BUCKET`), PATH, tool init, aliases. Full map: [Shell Environment](Shell-Environment). |
+| Per-machine overrides | `~/.env` | User-owned, untracked. Secrets and per-machine values. See [Shell Environment &sect; .env loading](Shell-Environment#env-loading). |
+| Custom CLI utilities | `~/.local/bin/` | Every tool in [Utilities](Utilities) plus their bash completions. |
+| Package set | brew + `apt`/`dnf` | Installed by `run_onchange_before_install-packages.sh.tmpl` (system) and `run_once_after_install-*.sh.tmpl` (brew, nvm, bun, tmux plugins, options.bash). |
+
+### Network ports / listeners
+
+By default, **nothing** on this dotfiles setup opens a listening port. Any listeners are from apps you install separately (Docker Compose stacks, `ttyd` if you run it, etc.) — not from chezmoi scripts.
+
+### If you want to disable something
+
+- **ssh-agent user service:** `systemctl --user disable --now ssh-agent.socket ssh-agent.service`. Remove the `SSH_AUTH_SOCK` export by editing `dot_bashrc.tmpl` (the `{{ if eq .osFamily "linux" }}` block) and re-applying.
+- **Periodic tasks:** `setup-periodic list`, then `setup-periodic remove <name>`.
+- **Passwordless sudo:** `sudo rm /etc/sudoers.d/chezmoi` (will be regenerated on next `chezmoi apply` of the relevant script — remove the `run_onchange_after_install-sudoers.sh.tmpl` from apply via `.chezmoiignore` if permanent).
+
 ## Post-setup verification
 
 After reboot, verify the setup:
@@ -243,3 +287,4 @@ After reboot, verify the setup:
 - [ ] `git gui` and `gitk` open (GUI git tools, if the machine has a GUI)
 - [ ] `tmux` starts; install plugins with <kbd>Prefix</kbd>+<kbd>I</kbd> on first run
 - [ ] `playbash hosts` lists your inventory (if applicable)
+- [ ] On Linux: `systemctl --user status ssh-agent` is `active`; `echo $SSH_AUTH_SOCK` resolves under `/run/user/<uid>/`

@@ -32,6 +32,23 @@ Brew shell environment is initialized early. On Linux it uses the standard `/hom
 
 PATH is deduplicated at the end of `.bashrc` using a bash function `_dedup_path()` that also ensures the nvm path comes first.
 
+### SSH agent (Linux)
+
+On Linux, `ssh-agent` runs as a **socket-activated systemd user service**. Two unit files in `~/.config/systemd/user/` define the setup:
+
+- `ssh-agent.socket` — listens on `%t/ssh-agent.socket` (`%t` = `$XDG_RUNTIME_DIR`) and publishes `SSH_AUTH_SOCK` into the systemd user environment via `ExecStartPost=systemctl --user set-environment ...`.
+- `ssh-agent.service` — `Requires=ssh-agent.socket`; runs `/usr/bin/ssh-agent -D`, inheriting the listening socket FD (standard systemd socket activation).
+
+These files **override** any distro-shipped `/usr/lib/systemd/user/ssh-agent.{service,socket}`. That matters on Ubuntu 25.10 (and likely other recent Debian/Ubuntu releases) which ships its own socket unit listening on a *different* path (`%t/openssh_agent`) and publishes that path into the systemd user environment via `ExecStartPost=systemctl --user set-environment SSH_AUTH_SOCK=...`. Without the override you'd get two sockets listening and systemd-launched apps inheriting the wrong `SSH_AUTH_SOCK`. The chezmoi-managed override unifies everything on one path.
+
+For shells that don't inherit the systemd user environment (e.g. `ssh host bash` non-interactive), `.bashrc` defensively exports `SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/ssh-agent.socket` when `XDG_RUNTIME_DIR` is set.
+
+One agent per user login, shared by every shell. No `eval "$(ssh-agent)"` in `.bashrc`, no orphaned agent processes. Add keys with `ssh-add ~/.ssh/id_ed25519`; they persist until logout or `systemctl --user restart ssh-agent`.
+
+On macOS the Keychain-integrated launchd agent handles this — the systemd units are excluded via `.chezmoiignore` on non-Linux. On Linux hosts without a user systemd manager (rare: bare containers), the `run_once_` script skips gracefully and SSH still works manually.
+
+See [Setting Up a New Machine &sect; After setup: what's running](Setting-Up-a-New-Machine#after-setup-whats-running) for the full list of services.
+
 ### Tool initialization
 
 | Tool | What it does |
