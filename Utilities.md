@@ -22,11 +22,13 @@ Interactive command reference. Presents available commands by topic via fzf, sho
 ```bash
 pick              # list topics, pick one, then pick a command
 pick git          # jump to git commands
-pick rsync        # jump to rsync commands
+pick docker       # jump to docker / dcm commands
 git pick          # same as pick git (via git-pick)
 h                 # alias for pick
 h git             # alias for pick git
 ```
+
+**Topics shipped today:** `git`, `rsync`, `system`, `docker`, `ssh`, `playbash`, `files`. The active list is whatever `~/.local/share/pick/*.json` contains.
 
 **Flow:** fzf shows commands with descriptions. A preview pane shows extended docs (option flags, argument specs). On selection, commands without arguments execute immediately; commands that take arguments present an editable prompt pre-filled with the command — append flags and hit Enter.
 
