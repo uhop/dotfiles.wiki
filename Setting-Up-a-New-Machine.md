@@ -206,6 +206,27 @@ ssht newhost
 
 The script handles prerequisites, brew, and `chezmoi init --apply`. It will ask for `sudo` password and chezmoi configuration (name, email, GitHub username, GUI). At the end it offers to reboot.
 
+### Self-bootstrap (no SSH access to an operator)
+
+When the new machine can't reach an existing operator machine over SSH (different network, NAT, behind a firewall), use `--from-jot` directly on the new host. It pulls system files from S3 via [jot-deploy](Jot#jot-deploy--download-and-install) instead of copying them from the operator.
+
+```bash
+# On the new machine (after ~/.env and ~/.ssh/age.key arrive out-of-band):
+bootstrap-dotfiles --from-jot sys/myhost
+```
+
+Pre-flight requires:
+- `~/.env` — AWS credentials (S3 access).
+- `~/.ssh/age.key` (or `~/.ssh/id_rsa`) — decryption key for the bundle.
+
+These two files are the irreducible "chicken-and-egg" — they must arrive on the new machine via USB, a password manager, or `scp` from a reachable host before `--from-jot` can do anything. See [Jot &sect; Bootstrap sequence](Jot#bootstrap-sequence).
+
+Once the script runs:
+1. Installs prerequisites + Homebrew.
+2. Installs chezmoi and runs `chezmoi init --apply`.
+3. Runs `jot-deploy <prefix>` (report-only first), then prompts to `--apply`.
+4. Offers to reboot.
+
 ### Manual
 
 See the [README](https://github.com/uhop/dotfiles#readme) for manual steps. Summary for Ubuntu/Debian:

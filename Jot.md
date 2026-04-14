@@ -251,4 +251,4 @@ jot-deploy sys/laptop          # see what's about to change
 jot-deploy sys/laptop --apply  # install
 ```
 
-The new machine doesn't need its own copy of the manifest — it's embedded in the bundle. `bootstrap-dotfiles --from-jot` (planned) wraps this for the SSH-less bootstrap path.
+The new machine doesn't need its own copy of the manifest — it's embedded in the bundle. [`bootstrap-dotfiles --from-jot <prefix>`](Setting-Up-a-New-Machine#self-bootstrap-no-ssh-access-to-an-operator) wraps this for the SSH-less bootstrap path: prerequisites + brew + `chezmoi init --apply` + `jot-deploy`, all in one local script.
