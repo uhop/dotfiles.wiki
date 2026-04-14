@@ -50,6 +50,25 @@ PATH is deduplicated at the end of `.bashrc` using a bash function `_dedup_path(
 | **pet** | Snippet manager — `ppet`, <kbd>Ctrl+x Ctrl+r</kbd> search, <kbd>Ctrl+n</kbd> next parameter |
 | **iterm2** | iTerm2 shell integration (if available) |
 
+### fzf
+
+[fzf](https://github.com/junegunn/fzf) is a general-purpose fuzzy finder, wired into bash so that common operations become a fuzzy-pick instead of a typed path or a half-remembered command.
+
+Default key bindings (shipped by fzf's `key-bindings.bash`):
+
+| Binding | What it does |
+|---|---|
+| <kbd>Ctrl+R</kbd> | **Fuzzy-search shell history.** Replaces the default reverse-i-search with a full fuzzy picker — type any fragment that appeared anywhere in a previous command line, live-preview matches, and press Enter to drop it at the prompt. The single biggest daily-use win from fzf. |
+| <kbd>Ctrl+T</kbd> | Paste a fuzzy-picked file path onto the current command line |
+| <kbd>Alt+C</kbd> | `cd` into a fuzzy-picked subdirectory |
+
+Beyond the key bindings, fzf powers:
+
+- **Per-command completions** for directory/path/host arguments on common commands (see [fzf completions](#fzf-completions) below) — trigger with <kbd>Tab</kbd> after the trigger sequence `**`.
+- **[fzf-git.sh](https://github.com/junegunn/fzf-git.sh)** key bindings (branches, tags, remotes, stashes, PRs) if the script is present at `~/.local/vendors/fzf-git.sh`.
+- **[pick](Utilities#pick)** — the interactive command reference uses fzf to browse and execute curated commands by topic.
+- **[pet](https://github.com/knqyf263/pet)** — snippet manager search (<kbd>Ctrl+x Ctrl+r</kbd>).
+
 ### fzf completions
 
 When fzf is available, custom completions are registered:
@@ -70,7 +89,7 @@ Also sources [fzf-git.sh](https://github.com/junegunn/fzf-git.sh) from `~/.local
 | `VISUAL` | `micro` | Visual editor |
 | `BASH_SILENCE_DEPRECATION_WARNING` | `1` | Suppress macOS zsh warning |
 | `FORCE_COLOR` | `3` | Force 256-color support in tools |
-| `GITHUB_USERNAME` | *(from chezmoi)* | Used by utilities and `JOT_AWS_S3_BUCKET` |
+| `GITHUB_USERNAME` | *(from `~/.env`)* | Used by utilities and `JOT_AWS_S3_BUCKET` — see [.env loading &sect; GITHUB_USERNAME](#github_username) |
 | `JOT_AWS_S3_BUCKET` | `${GITHUB_USERNAME}-notes` | S3 bucket for `jot` |
 
 ### Startup display
@@ -80,6 +99,36 @@ On interactive terminals (not inside Windsurf), [fastfetch](https://github.com/f
 ### .env loading
 
 If `~/.env` exists, its contents are exported via `set -a` / `. ~/.env` / `set +a`.
+
+**Shape.** `~/.env` is a plain `KEY=value` file, one variable per line, sourced by bash. No `export` keyword needed (`set -a` handles it). Comments start with `#`. Values containing spaces or special characters should be quoted. Example:
+
+```bash
+# ~/.env — per-machine environment, not tracked in the dotfiles repo
+GITHUB_USERNAME=uhop
+
+# Optional — only needed for tools that use them
+VAULT_API_URL=http://localhost:8089
+VAULT_API_TOKEN=...
+ANTHROPIC_API_KEY=...
+```
+
+**Why `~/.env` and not a template.** Secrets and per-machine values stay outside the chezmoi-managed tree. This keeps credentials out of git and makes a machine's setup easy to diverge from the default.
+
+**Variables the dotfiles currently rely on:**
+
+| Variable | Required by | Notes |
+|---|---|---|
+| `GITHUB_USERNAME` | `.bashrc` (derives `JOT_AWS_S3_BUCKET`), `jot` | See [GITHUB_USERNAME](#github_username) below |
+
+Tools like `jot`, `vault`, and other skills document their own required variables; add them to `~/.env` as you adopt each tool.
+
+**Propagating `~/.env` to other machines.** It's user-managed, so copy it deliberately — `playbash put ~/.env host:` (or the planned `jot` bundle flow) rather than checking it into the repo.
+
+#### GITHUB_USERNAME
+
+`GITHUB_USERNAME` is special: chezmoi prompts for it during `chezmoi init` (key `githubUsername` in the chezmoi data, default `uhop`, overridable from the `GITHUB_USERNAME` environment variable at init time) and exposes it to its own run-scripts via `[scriptEnv]` in `.chezmoi.toml.tmpl`. **That exposure only covers chezmoi scripts — it does not reach user shells.** For bash to see `GITHUB_USERNAME` (and for `JOT_AWS_S3_BUCKET="${GITHUB_USERNAME}-notes"` to work) the value must also be defined in `~/.env`.
+
+On a machine that doesn't use GitHub at all — and doesn't use `jot` — leaving `GITHUB_USERNAME` unset is harmless: `JOT_AWS_S3_BUCKET` will expand to `-notes`, which is never touched unless you run `jot`. Adopt-as-needed still applies.
 
 ---
 

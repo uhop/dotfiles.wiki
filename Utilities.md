@@ -2,6 +2,17 @@
 
 Custom CLI utilities in `~/.local/bin/`. Bash utilities use [options.bash](https://github.com/uhop/options.bash) for option parsing and rich terminal output. Node.js utilities use [Bun](https://bun.sh/) as the runtime.
 
+## Designed for <kbd>Tab</kbd>
+
+Every utility here ships a bash completion — subcommands, options, and where it makes sense, positional arguments — so the intended way to drive them is <kbd>Tab</kbd>-first, not memorize-the-flags.
+
+- **Less typing, less remembering.** Type the command, hit <kbd>Tab</kbd>, pick what you need.
+- **Discoverable.** A flag you've never used appears in the completion list; you don't need to re-read `--help`.
+- **Pairs with [fzf](Shell-Environment#fzf).** <kbd>Ctrl+R</kbd> replays any command you've run before; <kbd>Tab</kbd> fills in the options you haven't. Together they collapse the gap between "I know what I want" and "I've typed it."
+- **options.bash does the plumbing.** Completions are generated from each tool's option spec and installed under `~/.local/share/bash-completion/completions/`. If a flag changes, regenerate with [`clean-completions`](#clean-completions) + next shell start.
+
+Reach for <kbd>Tab</kbd> liberally — these tools assume you will.
+
 ## pick
 
 Interactive command reference. Presents available commands by topic via fzf, shows a doc line with options and arguments, lets you edit the command, then echoes and runs it.
