@@ -308,4 +308,4 @@ Doas uses a hardcoded 5-minute persist window (compile-time constant) — there 
 
 ## Design notes
 
-The technical rationale (PTY allocation, OSC-query bug, CRLF rectangle bug, docker-ce silent break, sidecar protocol, etc.) lives in [`dev-docs/playbash-design.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-design.md). The milestone log is in [`dev-docs/done/playbash-roadmap.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/done/playbash-roadmap.md) (v1–v3 complete).
+The technical rationale (PTY allocation, OSC-query bug, CRLF rectangle bug, docker-ce silent break, sidecar protocol, etc.) lives in [`dev-docs/playbash-design.md`](https://github.com/uhop/dotfiles/blob/main/dev-docs/playbash-design.md). The milestone log is in the project vault (v1–v3 complete).
