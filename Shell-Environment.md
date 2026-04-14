@@ -89,8 +89,8 @@ Also sources [fzf-git.sh](https://github.com/junegunn/fzf-git.sh) from `~/.local
 | `VISUAL` | `micro` | Visual editor |
 | `BASH_SILENCE_DEPRECATION_WARNING` | `1` | Suppress macOS zsh warning |
 | `FORCE_COLOR` | `3` | Force 256-color support in tools |
-| `GITHUB_USERNAME` | *(from `~/.env`)* | Used by utilities and `JOT_AWS_S3_BUCKET` — see [.env loading &sect; GITHUB_USERNAME](#github_username) |
-| `JOT_AWS_S3_BUCKET` | `${GITHUB_USERNAME}-notes` | S3 bucket for `jot` |
+| `GITHUB_USERNAME` | *(rendered by chezmoi from the `githubUsername` data value)* | Used by utilities and as the default basis for `JOT_AWS_S3_BUCKET`. A value in `~/.env` overrides the chezmoi-rendered default. See [GITHUB_USERNAME](#github_username) below. |
+| `JOT_AWS_S3_BUCKET` | `${GITHUB_USERNAME}-notes` | S3 bucket for `jot`. Exported only if not already set **and** `GITHUB_USERNAME` is non-empty — so `~/.env` can pin a custom bucket, and users without a GitHub identity don't get a bogus `-notes` value. |
 
 ### Startup display
 
@@ -104,21 +104,21 @@ If `~/.env` exists, its contents are exported via `set -a` / `. ~/.env` / `set +
 
 ```bash
 # ~/.env — per-machine environment, not tracked in the dotfiles repo
-GITHUB_USERNAME=uhop
+# Secrets and per-machine overrides. Non-secret values chezmoi already knows
+# (e.g. GITHUB_USERNAME) are rendered into .bashrc directly.
 
-# Optional — only needed for tools that use them
 VAULT_API_URL=http://localhost:8089
 VAULT_API_TOKEN=...
 ANTHROPIC_API_KEY=...
+
+# Optional — override the default JOT_AWS_S3_BUCKET (defaults to
+# ${GITHUB_USERNAME}-notes if GITHUB_USERNAME is set)
+# JOT_AWS_S3_BUCKET=my-custom-bucket
 ```
 
 **Why `~/.env` and not a template.** Secrets and per-machine values stay outside the chezmoi-managed tree. This keeps credentials out of git and makes a machine's setup easy to diverge from the default.
 
-**Variables the dotfiles currently rely on:**
-
-| Variable | Required by | Notes |
-|---|---|---|
-| `GITHUB_USERNAME` | `.bashrc` (derives `JOT_AWS_S3_BUCKET`), `jot` | See [GITHUB_USERNAME](#github_username) below |
+**What's *not* needed in `~/.env`.** Non-secret values chezmoi already collected at `chezmoi init` — currently `GITHUB_USERNAME` — are rendered into `.bashrc` by chezmoi. You can still put `GITHUB_USERNAME=...` in `~/.env` as an override, but nothing breaks if you don't.
 
 Tools like `jot`, `vault`, and other skills document their own required variables; add them to `~/.env` as you adopt each tool.
 
@@ -126,9 +126,12 @@ Tools like `jot`, `vault`, and other skills document their own required variable
 
 #### GITHUB_USERNAME
 
-`GITHUB_USERNAME` is special: chezmoi prompts for it during `chezmoi init` (key `githubUsername` in the chezmoi data, default `uhop`, overridable from the `GITHUB_USERNAME` environment variable at init time) and exposes it to its own run-scripts via `[scriptEnv]` in `.chezmoi.toml.tmpl`. **That exposure only covers chezmoi scripts — it does not reach user shells.** For bash to see `GITHUB_USERNAME` (and for `JOT_AWS_S3_BUCKET="${GITHUB_USERNAME}-notes"` to work) the value must also be defined in `~/.env`.
+`GITHUB_USERNAME` is collected once by chezmoi: during `chezmoi init` it prompts for the `githubUsername` data value (default `uhop`, overridable from a `GITHUB_USERNAME` env var set when running `chezmoi init`). From there it flows in two places:
 
-On a machine that doesn't use GitHub at all — and doesn't use `jot` — leaving `GITHUB_USERNAME` unset is harmless: `JOT_AWS_S3_BUCKET` will expand to `-notes`, which is never touched unless you run `jot`. Adopt-as-needed still applies.
+- **`.bashrc`** (via `dot_bashrc.tmpl`): chezmoi renders `export GITHUB_USERNAME=<value>` near the top of the exports block, *before* `~/.env` is sourced — so `~/.env` can override if a machine needs a different identity.
+- **Chezmoi run-scripts and templates** (via `[scriptEnv]` in `.chezmoi.toml.tmpl`): used by `private_dot_ssh/create_private_authorized_keys.tmpl` to pull GitHub-registered SSH keys, and by any other chezmoi-managed scripts that need it.
+
+`JOT_AWS_S3_BUCKET` is derived as `${GITHUB_USERNAME}-notes` **only when** (a) it's not already set and (b) `GITHUB_USERNAME` is non-empty. That means users without a GitHub identity get no bogus `-notes` bucket, and anyone wanting a custom bucket can just set `JOT_AWS_S3_BUCKET=my-bucket` in `~/.env`. If `jot` runs with neither set, it prints a warning explaining the relationship and exits.
 
 ---
 
