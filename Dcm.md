@@ -18,7 +18,7 @@ dcm down                     # Bring down current setup
 
 | Command | Description |
 |---|---|
-| `update`, `u` | Pull images, recreate changed containers (default) |
+| `update`, `up`, `u` | Pull images, recreate changed containers (default) |
 | `down`, `d` | Compose down (stop and remove) |
 | `stop` | Compose stop (pause without removing) |
 | `start` | Compose start (resume stopped services) |
