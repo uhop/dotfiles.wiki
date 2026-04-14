@@ -25,7 +25,7 @@ dcm down                     # Bring down current setup
 | `restart` | Compose restart |
 | `status`, `s` | Compact per-service status (✓ / ✗, including stopped) |
 | `prune`, `p` | Prune unused Docker images globally |
-| `rollback`, `r` | Roll back to previous image versions (not yet implemented) |
+| `rollback`, `r` | Re-tag pre-update image versions and recreate containers |
 
 ## Options
 
@@ -64,6 +64,27 @@ Status: monitor
 - `(no services)` — the stack defines no services, or `docker compose ps` returned nothing.
 
 When the target directory contains multiple compose stacks (or you point `dcm status` at a parent dir), each stack gets its own `Status: <name>` heading and the dispatcher prints a final `Results: N succeeded, M failed` line.
+
+## Rollback
+
+`dcm update` records a snapshot of the current `image:tag` → image-ID mapping for each service into `<dir>/.dcm-rollback.json` **before** running `docker compose pull`. `dcm rollback` reads that snapshot, re-tags the recorded image IDs back to the references the compose file uses, then `docker compose up -d --force-recreate`s the stack so it picks up the re-tagged image.
+
+```bash
+dcm update                  # pull + up; snapshot saved as .dcm-rollback.json
+# ...something broken in the new image...
+dcm rollback                # tag old IDs back, recreate containers
+dcm -n rollback             # dry-run (show what would be re-tagged)
+```
+
+Behavior:
+
+- Only one step of history is kept — the next `dcm update` overwrites the snapshot.
+- The snapshot file is plain JSON; safe to inspect (`jq . .dcm-rollback.json`) and to delete by hand.
+- If any recorded image ID is no longer present locally (e.g. you ran `dcm prune` or `docker image prune -a` since the update), rollback aborts cleanly and lists the missing images. There's nothing to roll back to in that case — re-pull and restore manually.
+- A brand-new stack with no images yet (first `dcm update` ever) skips the snapshot — there's nothing to remember.
+- The snapshot file should be git-ignored if your compose tree is in a repo (it's host-local recovery state, not configuration).
+
+The `--force` and `-n, --dry-run` flags work on `rollback` the same way as on `update`.
 
 ## Directory scanning
 
