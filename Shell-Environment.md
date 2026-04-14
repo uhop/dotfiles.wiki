@@ -158,14 +158,10 @@ Shortcuts that wrap git commands with colored output via `echoRun`:
 | `gcob` | `git checkout -b` | ✓ |
 | `gcm` | `git commit` | ✓ |
 | `gbr` | `git branch` | ✓ |
-| `grs` | `git restore` | ✓ |
 | `gpull` | `git pull` | ✓ |
 | `gpush` | `git push` | ✓ |
 | `gsw` | `git switch` (defaults to main branch) | ✓ |
 | `gme` | `git merge` (defaults to main branch) | ✓ |
-| `gls` | `git ls` (pretty log) | |
-| `gll` | `git ll` (pretty log + numstat) | |
-| `glsf` | `git lsf` (pretty log + graph + follow) | |
 | `gg` | `git gui` | |
 | `gk` | `gitk --all` | |
 

@@ -9,7 +9,7 @@ For rarely used commands and anything requiring a code review, interactive tools
 - **`gg`** (`git-gui`) — review files before commit, create a commit, create a branch.
 - **`gk`** (`gitk --all`) — project commit history, branches, tags. Individual file/folder commit history.
 - **`lzg`** (`lazygit`) — TUI alternative, similar to `git-gui` but in a terminal.
-- **`gls`** (`git ls`) — CLI commit log with tags and branches. CLI counterpart to `gk`.
+- **`git ls`** — CLI commit log with tags and branches. CLI counterpart to `gk`.
 
 All three GUI/TUI tools are installed by this project by default.
 

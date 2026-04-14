@@ -59,9 +59,6 @@ Used by: `sl`, `last`
 
 | Alias | Command | Description |
 |---|---|---|
-| `git del` | `branch -D` | Force-delete branch |
-| `git tags` | `tag` | List tags |
-| `git remotes` | `remote -v` | List remotes |
 | `git trim` | Delete all local branches except `main`/`master`/current, prune origin | Clean up old branches |
 
 ### Committing and pushing
@@ -78,8 +75,6 @@ Used by: `sl`, `last`
 
 | Alias | Command | Description |
 |---|---|---|
-| `git nuke` | `reset --hard` | Hard reset |
-| `git purge` | `clean -fd` | Remove untracked files and directories |
 
 ### Merge inspection
 
