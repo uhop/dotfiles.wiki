@@ -35,6 +35,7 @@ If no arguments are provided, `jot` lists available files. If only one argument 
 | `-x, --exact` | Exact file name match (no prefix search) |
 | `-y, --yes` | Create new file without confirmation |
 | `-n, --no` | Don't create new file |
+| `-a, --as <chain>` | Codec chain to apply on `put` (e.g. `gz.age`); `tar` auto-prepended for directories |
 | `-v, --version` | Show version |
 | `-h, --help` | Show help |
 
@@ -57,6 +58,7 @@ If no arguments are provided, `jot` lists available files. If only one argument 
 | `.br` | Brotli compressed file |
 | `.bz2` | Bzip2 compressed file |
 | `.gz` | Gzip compressed file |
+| `.tar` | Tar archive (encode tars a directory; decode extracts to a directory) |
 | `.xz` | XZ compressed file |
 | `.zst` | Zstandard compressed file |
 
@@ -111,23 +113,34 @@ jot put ~/.env sys/env.gz.age -y   # overwrite without confirmation
 
 ### Directories
 
-Jot supports directories via `tar`. When the local path is a directory, `jot put` auto-tars it before encoding; `jot get` auto-extracts when the codec chain includes `.tar`:
+Jot supports directories via the `.tar` codec. When the local path on `put` is a directory, jot tars it as the first encoding step. There are two ways to drive this:
+
+**Spell the chain in the asset name:**
 
 ```bash
-# Upload — jot detects a directory, auto-tars
 jot put ~/.ssh/config.d sys/ssh-config-d.tar.gz.age
-
-# Download — decrypts, decompresses, extracts
-jot get sys/ssh-config-d
 ```
 
-Prefix matching controls how far the codec chain is unwound:
+**Use `--as` / `-a` to specify the codec chain:**
+
+```bash
+jot put ~/.ssh/config.d sys/ssh-config-d -a gz.age   # → sys/ssh-config-d.tar.gz.age
+jot put ~/.env sys/env -a gz.age                     # → sys/env.gz.age
+```
+
+For directories, `tar` is auto-prepended to the chain if not already at the front. The chain value is parsed leniently — `gz.age`, `.gz.age`, `..gz..age.` all produce the same chain.
+
+If you `put` a directory without `--as` and the asset name doesn't include `.tar`, jot warns and appends `.tar` to the asset name so the data and the name stay in sync.
+
+**Download** — prefix matching controls how far the codec chain is unwound:
 
 | Command | Result |
 |---|---|
-| `jot get sys/ssh-config-d` | directory `ssh-config-d/` (full decode) |
+| `jot get sys/ssh-config-d` | directory `ssh-config-d/` (full decode + extract) |
 | `jot get sys/ssh-config-d.tar` | file `ssh-config-d.tar` (no extract) |
 | `jot get sys/ssh-config-d.tar.gz` | file `ssh-config-d.tar.gz` (decrypt only) |
+
+`jot edit` refuses to operate on a directory archive — there's no meaningful editor experience for a tarball. Use `get` / `put` for directories.
 
 ### Encryption keys
 
