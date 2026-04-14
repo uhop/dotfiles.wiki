@@ -36,6 +36,7 @@ If no arguments are provided, `jot` lists available files. If only one argument 
 | `-y, --yes` | Create new file without confirmation |
 | `-n, --no` | Don't create new file |
 | `-a, --as <chain>` | Codec chain to apply on `put` (e.g. `gz.age`); `tar` auto-prepended for directories |
+| `-f, --for <names>` | Encrypt to named recipients (comma-separated); see [Multi-recipient encryption](#multi-recipient-encryption) |
 | `-v, --version` | Show version |
 | `-h, --help` | Show help |
 
@@ -47,6 +48,7 @@ If no arguments are provided, `jot` lists available files. If only one argument 
 | `JOT_AGE_KEY` | `~/.ssh/age.key` | Age encryption key |
 | `JOT_SSH_PUB` | `~/.ssh/id_rsa.pub` | SSH public key (fallback for encryption) |
 | `JOT_SSH_PRV` | `~/.ssh/id_rsa` | SSH private key (fallback for decryption) |
+| `JOT_RECIPIENTS_DIR` | `~/.config/jot/recipients` | Directory of named recipient public-key files (`<name>.pub`); used by `-f`/`--for` |
 | `VISUAL` | | Editor for notes (checked first) |
 | `EDITOR` | `nano` | Editor for notes (fallback) |
 
@@ -145,6 +147,29 @@ If you `put` a directory without `--as` and the asset name doesn't include `.tar
 ### Encryption keys
 
 Jot encrypts with the first key it finds: `~/.ssh/age.key`, then `~/.ssh/id_rsa.pub` (fallback). All machines that need to decrypt a file must share the same key. See [Setting Up a New Machine &mdash; Distributing keys](Setting-Up-a-New-Machine#distributing-keys-across-your-own-computers) for key distribution.
+
+### Multi-recipient encryption
+
+By default jot encrypts to a single key — fine when every machine that needs to decrypt shares the same `~/.ssh/age.key` (the recommended setup). When you need to share a file with someone whose key you don't share — a coworker, a temporary client machine, a group with mixed identities — use `-f` / `--for` to encrypt to a named set of recipients:
+
+```bash
+jot put ~/certs/ sys/certs -a gz.age -f bob,jim
+jot put ~/.env sys/env -a gz.age -f team
+```
+
+Each name in the comma-separated list maps to a public-key file:
+
+```
+$JOT_RECIPIENTS_DIR/<name>.pub        # default: ~/.config/jot/recipients/
+```
+
+The file contains one or more age public keys (one per line — `age-keygen -y` extracts a public key from a private key file, or paste a recipient's `age1...` string directly). A "team" file with multiple keys lets a single name address a group.
+
+Decryption is unchanged: any holder of one of the recipient private keys can `jot get` and decrypt without flags. The `-i` argument to `age` falls through `JOT_AGE_KEY` then `JOT_SSH_PRV` as before.
+
+When `-f` is set, the default age/SSH key path is **not** used for encryption — only the named recipients are. If you also want to keep your own access, include yourself in the recipients list (`-f me,bob,jim` with a `me.pub` containing your own age public key).
+
+The recipients directory is a good fit for chezmoi — public keys aren't secrets, so a chezmoi-managed `~/.config/jot/recipients/` ensures all machines automatically know all named recipients.
 
 ### Bootstrap sequence
 
