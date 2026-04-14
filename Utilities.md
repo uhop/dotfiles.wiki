@@ -162,6 +162,10 @@ View and extract archives of various types. Handles compression and archive form
 
 Encrypted notes editor using AWS S3 as storage. Files are decoded by extension. See **[jot](Jot)** for full documentation, environment variables, and supported codecs.
 
+### jot-bundle / jot-deploy
+
+Manifest-driven helpers for collecting a defined set of system files and reinstalling them on another machine via `jot`. `jot-bundle` gathers and uploads; `jot-deploy` is dry-run by default with `--apply` to install. See [Jot &sect; Bundle helpers](Jot#bundle-helpers).
+
 ## Directory operations
 
 ### goup

@@ -178,3 +178,77 @@ A brand-new machine has no keys and no AWS credentials. The first secrets must a
 ```
 out-of-band → ~/.env + age.key → jot get sys/msmtprc → jot get sys/... → done
 ```
+
+## Bundle helpers
+
+For collecting a defined set of system files (per-host or per-role) and reinstalling them on another machine, two companion tools wrap `jot` with a manifest-driven workflow.
+
+### Manifest
+
+The manifest is a plain text file describing which files to bundle, their target permissions, and (optionally) ownership. Default location: `~/.local/share/jot/sys-files.manifest`. An example is shipped at `~/.local/share/jot/sys-files.manifest.example`.
+
+```
+# path                 mode   [owner:group]
+.env                   600
+.msmtprc               600
+.ssh/age.key           600
+.ssh/config.d/         700
+/etc/ssl/local.pem     644    root:root
+```
+
+- Path without leading `/` → `$HOME`-relative (e.g. `.env` → `~/.env`).
+- Path with leading `/` → absolute, used as-is.
+- Trailing `/` → directory (recursively bundled and installed).
+- Blank lines and `#` comments are ignored.
+- `owner:group` triggers `sudo` for read (collect) or write (deploy).
+
+The manifest contains no secrets — just paths and metadata — so it's a good candidate for chezmoi management.
+
+### `jot-bundle` — collect and upload
+
+```bash
+jot-bundle sys/myhost                    # default manifest
+jot-bundle sys/myhost -m custom.list     # custom manifest
+jot-bundle sys/myhost -f bob,jim         # encrypt to named recipients
+```
+
+Reads the manifest, stages each existing file under a two-tier `home/` + `root/` layout, embeds the manifest as `.jot-manifest`, and calls `jot put -a tar.gz.age`. Files missing on the local machine are warned and skipped; the embedded manifest still lists them, so the deploy side can report them.
+
+### `jot-deploy` — download and install
+
+`jot-deploy` defaults to **report mode** (dry-run): it downloads the bundle, walks the embedded manifest, and shows what would change. `--apply` actually writes.
+
+```bash
+jot-deploy sys/myhost                    # report only — safe to run anytime
+jot-deploy sys/myhost --apply            # install differing files (prompts on overwrite)
+jot-deploy sys/myhost --apply -y         # install without overwrite prompts
+```
+
+Per-entry behavior:
+
+| Status | Meaning |
+|---|---|
+| `would install` / `installed` | File missing on target, present in bundle |
+| `would overwrite` / `overwrote` | File on target differs from bundle (prompts unless `-y`) |
+| `unchanged` | Content matches; nothing to do |
+| `skipped` | User answered `n` to the overwrite prompt |
+| `missing in bundle` | Manifest lists the entry but `jot-bundle` didn't find it on collect |
+
+For files / dirs whose owner column doesn't match the running user, both helpers escalate via `sudo` — installing `/etc/ssl/local.pem` will prompt for sudo unless the user has passwordless sudo.
+
+### Bootstrap workflow
+
+On the operator machine:
+
+```bash
+jot-bundle sys/laptop          # gather everything in the manifest, upload as sys/laptop.tar.gz.age
+```
+
+On the new machine (after `~/.env` + age key arrived out-of-band):
+
+```bash
+jot-deploy sys/laptop          # see what's about to change
+jot-deploy sys/laptop --apply  # install
+```
+
+The new machine doesn't need its own copy of the manifest — it's embedded in the bundle. `bootstrap-dotfiles --from-jot` (planned) wraps this for the SSH-less bootstrap path.
