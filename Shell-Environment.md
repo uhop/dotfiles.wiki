@@ -57,7 +57,7 @@ When fzf is available, custom completions are registered:
 | Completion type | Commands |
 |---|---|
 | **Directory** | `z`, `tree`, `ltr`, `zl` |
-| **Path** | `cp`, `mv`, `rm`, `cat`, `l`, `ls`, `ll`, `la`, `lla`, `l.`, `mic`, `micro`, `gimme`, `cpg`, `mvg`, `rcp`, `rmv`, `rup`, `rsy` |
+| **Path** | `cp`, `mv`, `rm`, `cat`, `l`, `ls`, `ll`, `la`, `lla`, `l.`, `mic`, `micro`, `gimme`, `rcp`, `rmv`, `rup`, `rsy` |
 | **Host** | `ping`, `prettyping`, `sftp`, `ssht`, `mosh`, `mosht` |
 
 Also sources [fzf-git.sh](https://github.com/junegunn/fzf-git.sh) from `~/.local/vendors/` if available.
@@ -142,10 +142,8 @@ Available when `rsync` is installed:
 
 | Alias | Description |
 |---|---|
-| `cpg` | rsync copy with aggregate progress (`--info=progress2 --no-inc-recursive`) |
-| `mvg` | rsync move with aggregate progress (same flags + `--remove-source-files`) |
-| `rcp` | rsync copy with per-file progress (`-v --progress`) |
-| `rmv` | rsync move with per-file progress (same flags + `--remove-source-files`) |
+| `rcp` | rsync copy with aggregate progress (`--info=progress2 --no-inc-recursive --stats`) |
+| `rmv` | rsync move with aggregate progress (same flags + `--remove-source-files`) |
 | `rup` | rsync update — skip newer files on receiver (`-u`) |
 | `rsy` | rsync sync — update + delete extraneous files on receiver (`-u --delete`) |
 

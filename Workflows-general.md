@@ -54,10 +54,8 @@ For large transfers, rsync-based aliases show a progress bar:
 
 | Alias | Description |
 |-------|-------------|
-| `cpg` | Copy with progress bar. |
-| `mvg` | Move with progress bar (removes source). |
-| `rcp` | Recursive copy with progress. |
-| `rmv` | Recursive move with progress. |
+| `rcp` | rsync copy with aggregate progress bar. |
+| `rmv` | rsync move with aggregate progress bar (removes source). |
 | `rup` | Recursive update (skip newer files at destination). |
 | `rsy` | Recursive sync (update + delete files absent from source). |
 
