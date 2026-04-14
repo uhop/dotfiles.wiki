@@ -1,6 +1,8 @@
 # dcm
 
-Manage Docker Compose setups. Handles pulling, updating, stopping, and restarting services with automatic AppArmor recovery on Linux.
+Manage Docker Compose setups. Handles pulling, updating, stopping, and restarting services with automatic AppArmor recovery on Linux. After pulling, reports which images changed and shows a compact service status summary.
+
+Requires `docker` and `jq`.
 
 ## Usage
 
@@ -23,6 +25,7 @@ dcm down                     # Bring down current setup
 | `restart` | Compose restart |
 | `status`, `s` | Compose ps (show running services) |
 | `prune`, `p` | Prune unused Docker images globally |
+| `rollback`, `r` | Roll back to previous image versions (not yet implemented) |
 
 ## Options
 
@@ -30,6 +33,29 @@ dcm down                     # Bring down current setup
 |---|---|
 | `--force` | Pass `--force-recreate` to `docker compose up` |
 | `-n, --dry-run` | Show commands without running |
+
+## Change detection
+
+After `docker compose pull`, `dcm` compares image digests before and after the pull and reports which services got new images. Example output:
+
+```
+  updated: nginx
+  unchanged: postgres
+  unchanged: redis
+```
+
+When no images changed, it prints `no images changed`.
+
+## Service status
+
+After `docker compose up -d`, `dcm` shows a compact status line per service:
+
+```
+  ✓ nginx: Up 2 seconds
+  ✓ postgres: Up 8 hours
+```
+
+Non-running services show `✗` and unhealthy services are highlighted.
 
 ## Directory scanning
 

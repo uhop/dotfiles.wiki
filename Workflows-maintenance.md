@@ -33,7 +33,7 @@ Docker Compose setups live under `~/servers/`. Each subdirectory contains a `com
 
 | Command | What it does |
 |---------|--------------|
-| `dcm` | Update the current directory's stack (pull, recreate). |
+| `dcm` | Update the current directory's stack (pull, recreate). Reports which images changed. |
 | `dcm ~/servers` | Update all stacks under `~/servers/` (scans immediate subdirectories for compose files). |
 | `dcm status ~/servers` | Show status of all stacks. |
 | `dcm down` | Bring down the current stack. |
@@ -41,7 +41,7 @@ Docker Compose setups live under `~/servers/`. Each subdirectory contains a `com
 | `dcms` | Shortcut for `dcm ~/servers`. Used by `playbash-daily` and `playbash-weekly`. |
 | `lzd` | Open lazydocker for interactive container management. |
 
-On Linux, if Docker fails with an AppArmor error, `dcm` automatically runs `sudo aa-remove-unknown` and retries.
+After pulling, `dcm` compares image digests and reports which services updated vs unchanged. After `up -d`, it shows a compact per-service status. On Linux, if Docker fails with an AppArmor error, `dcm` automatically runs `sudo aa-remove-unknown` and retries.
 
 ## Scheduled maintenance
 
