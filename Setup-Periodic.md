@@ -1,6 +1,6 @@
 # setup-periodic
 
-Set up periodic scheduled tasks using systemd timers (Linux) or launchd system daemons (macOS). Creates the scheduler config, enables the timer, and checks for msmtp as a prerequisite.
+Set up periodic scheduled tasks using systemd timers (Linux) or launchd system daemons (macOS). Creates the scheduler config, enables the timer, and checks for msmtp as a prerequisite — see [Msmtp](Msmtp) for install and configuration.
 
 ## Usage
 
@@ -53,7 +53,7 @@ setup-periodic add report "6:00 1,15" "generate-report"
 
 ## Notification wrappers
 
-Three wrappers for different contexts. All email via `sendmail` (msmtp) and are silent on clean success.
+Three wrappers for different contexts. All email via `sendmail` ([msmtp](Msmtp)) and are silent on clean success.
 
 | Wrapper | Used by | What it does |
 |---------|---------|--------------|

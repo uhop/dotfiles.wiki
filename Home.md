@@ -18,6 +18,7 @@ Personal dotfiles managed by [chezmoi](https://www.chezmoi.io/). See the [README
   - **[imop](Imop)** — Image optimization/conversion
   - **[jot](Jot)** — Encrypted S3 notes editor
   - **[setup-periodic](Setup-Periodic)** — Scheduled task setup (systemd/launchd)
+  - **[msmtp](Msmtp)** — SMTP client for notification emails
 - **[Playbash Server Management](Playbash-Server-Management)** — Multi-host playbook runner: `run`/`push`/`exec`/`put`/`get`, daily/weekly maintenance stacks, inventory + groups, file transfer with `{host}` templates, offline detection, sidecar events
 
 ## Day-to-day operations
