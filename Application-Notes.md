@@ -206,9 +206,18 @@ This system does not install TeX by default.
 Flatpak has an annoying issue with permissions. Everything works locally, but when run remotely
 via `ssh` it starts to ask for password on every operation several times per item it processes.
 
-The solution is to create a rules file allowing remote sessions to run flatpak commands without
-password. The file should be named as `/usr/local/share/polkit-1/rules.d/90-flatpak-ssh.rules`
-and should look like that:
+The solution is a polkit rule that authorizes `org.freedesktop.Flatpak.*` for members of
+`sudo` (Debian family) or `wheel` (everyone else). Unlike the stock rules
+(`/usr/share/polkit-1/rules.d/org.freedesktop.Flatpak.rules`), it doesn't require an
+active/local session and doesn't list individual operations by name.
+
+**Deployed automatically by chezmoi** on GUI hosts with `flatpak` installed via
+[`run_onchange_after_install-flatpak-polkit.sh.tmpl`](https://github.com/uhop/dotfiles/blob/main/run_onchange_after_install-flatpak-polkit.sh.tmpl).
+The script writes `/usr/local/share/polkit-1/rules.d/90-flatpak-ssh.rules`, reloads
+polkit, and is idempotent. To change the authorized groups, edit the `$sudoerGroups`
+list in that template.
+
+The rendered rule:
 
 ```js
 polkit.addRule(function (action, subject) {
@@ -221,18 +230,6 @@ polkit.addRule(function (action, subject) {
   return polkit.Result.NOT_HANDLED;
 });
 ```
-
-Then the system should be restarted for good measure. Or you can try to reload polkit:
-
-```bash
-sudo systemctl restart polkit
-```
-
-This addition allows to perform any flatpak operations for any member of `sudo` (Debian)
-or `wheel` (Fedora) groups without asking password. Unlike the stock rules it doesn't check
-if the session is local or active, and doesn't list 5 different operations by their names.
-See the stock rules in `/usr/share/polkit-1/rules.d/org.freedesktop.Flatpak.rules`
-for comparison.
 
 ### Chrome
 
