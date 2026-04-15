@@ -6,6 +6,7 @@ Personal dotfiles managed by [chezmoi](https://www.chezmoi.io/). See the [README
 
 - **[Setting Up a New Machine](Setting-Up-a-New-Machine)** — SSH keys, server hardening, dotfiles installation, post-setup verification
 - **[Platform Notes](Platform-Notes)** — Ubuntu post-install configuration (fonts, video, clipboard, Docker, LXD), GUI package managers, macOS notes
+- **[Distro Compatibility](Distro-Compatibility)** — Per-distro support tiers, known quirks, troubleshooting when the install hangs or fails
 
 ## General information
 

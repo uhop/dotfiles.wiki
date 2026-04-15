@@ -1,5 +1,7 @@
 # Platform Notes
 
+Per-OS post-install details (fonts, video codecs, clipboard tools, macOS shell setup). For bootstrap-time support tiers, per-distro quirks, and troubleshooting the initial install, see [Distro Compatibility](Distro-Compatibility).
+
 ## Ubuntu (Debian)
 
 ### Fonts

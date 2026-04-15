@@ -251,7 +251,7 @@ chezmoi init --apply --recurse-submodules=false uhop
 
 Reboot after `chezmoi init --apply`. The chezmoi run scripts install system packages (via `apt` or `dnf`), brew packages, nvm, bun, tmux plugins, and write `/etc/sudoers.d/chezmoi` for passwordless maintenance commands. `doas` is not installed by default; install `opendoas` manually if you prefer it &mdash; see [Application Notes](Application-Notes#passwordless-privilege-escalation-sudoersd-default-and-doas-opt-in).
 
-See [Platform Notes](Platform-Notes) for additional Ubuntu post-install steps (fonts, video codecs, clipboard tools) and macOS specifics (switching the default shell to bash).
+See [Platform Notes](Platform-Notes) for additional Ubuntu post-install steps (fonts, video codecs, clipboard tools) and macOS specifics (switching the default shell to bash). For per-distro support tiers, known quirks, and troubleshooting when the install hangs or fails, see [Distro Compatibility](Distro-Compatibility).
 
 ## After setup: what's running
 
