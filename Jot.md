@@ -46,8 +46,8 @@ If no arguments are provided, `jot` lists available files. If only one argument 
 |---|---|---|
 | `JOT_AWS_S3_BUCKET` | *(required)* | AWS S3 bucket name |
 | `JOT_AGE_KEY` | `~/.ssh/age.key` | Age encryption key |
-| `JOT_SSH_PUB` | `~/.ssh/id_rsa.pub` | SSH public key (fallback for encryption) |
-| `JOT_SSH_PRV` | `~/.ssh/id_rsa` | SSH private key (fallback for decryption) |
+| `JOT_SSH_PUB` | *auto-detected* | SSH public key (fallback for encryption) — first of `~/.ssh/{id_ed25519,id_rsa,id_ecdsa}.pub` |
+| `JOT_SSH_PRV` | *auto-detected* | SSH private key (fallback for decryption) — first of `~/.ssh/{id_ed25519,id_rsa,id_ecdsa}` |
 | `JOT_RECIPIENTS_DIR` | `~/.config/jot/recipients` | Directory of named recipient public-key files (`<name>.pub`); used by `-f`/`--for` |
 | `VISUAL` | | Editor for notes (checked first) |
 | `EDITOR` | `nano` | Editor for notes (fallback) |
@@ -146,7 +146,7 @@ If you `put` a directory without `--as` and the asset name doesn't include `.tar
 
 ### Encryption keys
 
-Jot encrypts with the first key it finds: `~/.ssh/age.key`, then `~/.ssh/id_rsa.pub` (fallback). All machines that need to decrypt a file must share the same key. See [Setting Up a New Machine &mdash; Distributing keys](Setting-Up-a-New-Machine#distributing-keys-across-your-own-computers) for key distribution.
+Jot encrypts with the first key it finds: `~/.ssh/age.key`, then the first SSH key present among `~/.ssh/id_ed25519.pub`, `~/.ssh/id_rsa.pub`, `~/.ssh/id_ecdsa.pub` (fallback). Override explicitly with `JOT_SSH_PUB` / `JOT_SSH_PRV`. All machines that need to decrypt a file must share the same key. See [Setting Up a New Machine &mdash; Distributing keys](Setting-Up-a-New-Machine#distributing-keys-across-your-own-computers) for key distribution.
 
 ### Multi-recipient encryption
 

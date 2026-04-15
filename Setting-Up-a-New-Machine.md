@@ -217,7 +217,7 @@ bootstrap-dotfiles --from-jot sys/myhost
 
 Pre-flight requires:
 - `~/.env` — AWS credentials (S3 access).
-- `~/.ssh/age.key` (or `~/.ssh/id_rsa`) — decryption key for the bundle.
+- `~/.ssh/age.key` (or any of `~/.ssh/id_ed25519`, `~/.ssh/id_rsa`, `~/.ssh/id_ecdsa`) — decryption key for the bundle.
 
 These two files are the irreducible "chicken-and-egg" — they must arrive on the new machine via USB, a password manager, or `scp` from a reachable host before `--from-jot` can do anything. See [Jot &sect; Bootstrap sequence](Jot#bootstrap-sequence).
 
