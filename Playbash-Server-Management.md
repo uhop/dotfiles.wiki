@@ -37,6 +37,8 @@ All commands follow `playbash <cmd> <targets> <rest>` — targets always come fi
 | `playbash list` | list playbooks installed in `~/.local/bin/playbash-*` |
 | `playbash hosts` | list inventory entries with `(self)` markers |
 | `playbash log [host] [command]` | view a per-run log (most recent for that host/command; a path containing `/` is read directly) |
+| `playbash log [host] [command] --stats` | show log file counts and sizes (per-host or per-command) |
+| `playbash log [host] [command] --prune AGE` | delete logs older than AGE; dry-run by default, `--apply` to execute |
 | `playbash doctor` | run a diagnostic checklist over the operator environment + per-host connectivity |
 
 ### Options
@@ -49,6 +51,11 @@ All commands follow `playbash <cmd> <targets> <rest>` — targets always come fi
 | `--sudo` | prompt for a password and inject it when sudo/doas asks (see [Sudo support](#sudo-support)) |
 | `--report` | write a plain-text summary of actionable events to stdout (run/push only) |
 | `-N, --no-precheck` | skip the ssh connectivity pre-flight check |
+| `--stats` | show log file counts and sizes (log subcommand only) |
+| `--by-command` | break stats down by command within each host |
+| `--prune AGE` | delete logs older than AGE, e.g. `2w`, `7d`, `24h`; dry-run by default |
+| `--apply` | actually delete when used with `--prune` |
+| `--verbose` | list individual files in `--prune` dry-run |
 
 ### Path templates
 
@@ -171,6 +178,7 @@ The runner aggregates events at the renderer level: identical `(level, kind, tar
 | `playbash-sample` | exercises the rectangle (sleeps + a fake progress bar + a few sidecar events) |
 | `playbash-daily` | `chezmoi update` → `dcms` → `upd -y` |
 | `playbash-weekly` | `chezmoi update` → `dcms` → `upd -cy` (with cleanup) |
+| `playbash-clean` | `chezmoi update` → `cln -y` (fleet cleanup) |
 
 All playbooks live at `~/.local/bin/playbash-*` on every managed host (chezmoi-deployed). They are **directly runnable by hand** — sourcing `playbash.sh` falls back to pretty-printing on stderr when `$PLAYBASH_REPORT` is unset.
 
@@ -186,6 +194,29 @@ playbash log ~/.cache/playbash/runs/... # specific file (backward compat)
 ```
 
 `playbash log` strips terminal-hostile escapes and keeps SGR colors.
+
+### Log stats
+
+```bash
+playbash log --stats                    # per-host breakdown
+playbash log nuke --stats               # per-command breakdown for one host
+playbash log --stats --by-command       # per-host + per-command breakdown
+```
+
+### Log pruning
+
+```bash
+playbash log --prune 7d                 # dry-run: show what would be deleted
+playbash log --prune 7d --verbose       # dry-run with file listing
+playbash log --prune 7d --apply         # actually delete
+playbash log nuke --prune 3d --apply    # prune one host only
+```
+
+Age units: `w` (weeks), `d` (days), `h` (hours), `m` (minutes). Empty directories are cleaned up automatically after pruning. Suitable for scheduling via `setup-periodic`:
+
+```bash
+setup-periodic add prune-logs "5:00 su" "playbash log --prune 2w --apply"
+```
 
 ## Diagnostics
 
@@ -207,6 +238,7 @@ What it checks:
 - Local playbooks at `~/.local/bin/playbash-*` are executable.
 - `~/.local/libs/playbash.sh` and `~/.local/libs/playbash-wrap.py` are deployed.
 - `python3` is on `PATH` (needed for `--self` runs).
+- Run logs: file count and total size under `~/.cache/playbash/runs/`.
 
 **Hosts** (per inventory entry, in parallel):
 
