@@ -217,6 +217,9 @@ The script writes `/usr/local/share/polkit-1/rules.d/90-flatpak-ssh.rules`, relo
 polkit, and is idempotent. To change the authorized groups, edit the `$sudoerGroups`
 list in that template.
 
+The **[flatpak-install](Flatpak-Install)** utility consumes this rule to decide whether a
+`--system` install is viable non-interactively; non-sudoers fall back to `--user` scope.
+
 The rendered rule:
 
 ```js
