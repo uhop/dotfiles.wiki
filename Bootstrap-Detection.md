@@ -97,10 +97,26 @@ After warmup, `pkg_avail` reads the cache directly — turning *N* subprocesses 
 | Function | Result |
 | --- | --- |
 | `detect::active_managers` | Newline-separated manager list the resolver will consider. Filters by `__DETECT_MGR_DISABLED` (set by `apply_overrides`) and `$DETECT_OPT_OUT`. Includes snap only when `DETECT_ALLOW_SNAP=1`. |
-| `detect::pkg_resolve <capability>` | Echoes `<mgr> <name>` for the first candidate that matches; returns 1 if unresolved |
+| `detect::pkg_resolve <capability>` | Echoes `<mgr> <pkg…>` for the first candidate that matches (space-separated; one-or-more packages when the candidate entry uses the comma-list form like `dnf:gcc,gcc-c++,make`). Returns 1 if unresolved. |
 | `detect::pkg_ensure [--dry-run] [--strict] <caps…>` | Resolve each, skip installed, group by manager, one install call per manager |
 
 `pkg_ensure` exit codes: `0` = all resolved + installed/skipped, `1` = install failure, `2` = unresolved capability with `--strict`, `64` = unknown flag.
+
+### Flatpak dispatch
+
+Three-leg `--system` vs `--user` decision for `flatpak install`, absorbed from the former standalone `flatpak-install.sh` library on 2026-04-17.
+
+| Function | What it answers |
+| --- | --- |
+| `detect::flatpak_has_polkit_rule` | Managed polkit rule at `$DETECT_FLATPAK_POLKIT_RULE` is present |
+| `detect::flatpak_in_sudo_group` | Current user is in `sudo` or `wheel` (the groups the polkit rule authorizes) |
+| `detect::flatpak_can_system` | A `--system` install is viable without a password prompt (polkit path OR nopass-sudo path) |
+| `detect::flatpak_chosen_scope` | `system` when viable, else `user` |
+| `detect::flatpak_system_needs_sudo` | `--system` install must be wrapped in `sudo -n flatpak install --system …` (nopass-sudo path) rather than plain `flatpak install --system` (polkit path) |
+| `detect::flatpak_scope_of <pkg>` | `system` / `user` / `none` — where a given ref is currently installed |
+| `detect::flatpak_has_remote <remote> [scope]` | Remote is configured in the given scope (or any scope if omitted) |
+
+Used by `flatpak-install` CLI. Env vars: `DETECT_FLATPAK_POLKIT_RULE` (path to the managed polkit rule; default `/usr/local/share/polkit-1/rules.d/90-flatpak-ssh.rules`), `DETECT_FLATPAK_DEFAULT_REMOTE` (default `flathub`).
 
 ### §4 — Diagnostics
 
@@ -114,26 +130,29 @@ After warmup, `pkg_avail` reads the cache directly — turning *N* subprocesses 
 
 ## Candidate tables
 
-Entries in `detect-packages.sh` are keyed by logical capability; values are ordered `mgr:name[:min_version]` tuples:
+Entries in `detect-packages.sh` are keyed by logical capability; values are ordered `mgr:pkgs[:min_version]` tuples. A single row may map one capability to multiple packages on a given manager via comma separation:
 
 ```bash
 __DETECT_CANDIDATES[c_toolchain]='
 apt:build-essential
-dnf:gcc
-zypper:gcc
+dnf:gcc,gcc-c++,make
+zypper:gcc,gcc-c++,make
 pacman:base-devel
 apk:build-base
 brew:gcc
 '
 ```
 
+When a comma-list candidate matches, `pkg_resolve` emits the packages space-separated (`dnf gcc gcc-c++ make`) and `pkg_ensure` batches them into a single install call for that manager.
+
 Rules:
 - Native system managers first. Secondary (brew, snap) last.
 - Blank lines and `#` comments are ignored.
-- A third `:min_version` field triggers `pkg_meets` semantics.
+- A third `:min_version` field triggers `pkg_meets` semantics, applied to every package in a comma-list candidate.
 - Consumers are free to add / override entries before `pkg_resolve`.
+- `pkg_ensure` dedupes across capabilities on the same manager (e.g. pacman's `git_gui` and `gitk` both map to `tk`; `tk` appears once in the install command).
 
-Starter capabilities shipped: `c_toolchain`, `micro_editor`, `git`, `jq`, `lxd`, `kubectl`.
+Starter capabilities shipped: `c_toolchain`, `micro_editor`, `git`, `git_gui`, `gitk`, `curl`, `jq`, `lxd`, `kubectl`, `brew_linux_prereqs` (the POSIX-basics bundle — `file`, `ca-certificates`, `tar`, `gzip`, `bzip2`, `xz`, `unzip`, `procps`, `util-linux` — that RHEL / SUSE / Arch / Alpine minimal images don't ship by default; deliberately unresolved on debian-family since `build-essential` + the base image already provides these).
 
 ## Manager alias table
 
