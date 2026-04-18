@@ -7,12 +7,14 @@ Running GUI programs on a remote host and showing them locally, when `ssh -X` is
 Pick in this order. Stop at the first match.
 
 1. **Is the task dev / shell / code?** → Use the already-set-up stack: Zed (SSH-remote), Windsurf (fallback), Claude Code over SSH, tmux. Thin local footprint, all the cost on the remote. Don't reach for anything else.
-2. **Need a full remote desktop?** → `xfreerdp3` (client) + `gnome-remote-desktop` (server on GNOME hosts). ~50 MB local for any remote app. This is the workhorse for browsing, image / video work, and anything else that would pin a 4 GB MBA locally.
-3. **Need one small native app (file manager, text editor) with real local-window integration?** → `waypipe` over SSH. ~100–200 MB local. Skip for Firefox / GIMP / video — the local Wayland surface memory isn't worth it.
-4. **Latency-critical (video scrubbing, high-refresh scrolling) and RDP isn't cutting it?** → Sunshine (server) + Moonlight (client). ~80 MB client with hardware H.264/H.265 decode. Heavier server setup; use only if #2 falls short.
-5. **Session needs to survive SSH drops / attach-detach across devices?** → `xpra`. Niche; GRD + RDP covers most of this via headless GNOME sessions.
+2. **Need to run one or a few GUI apps remotely?** → **`wp <host> <app>`** (a `waypipe --no-gpu ssh` wrapper shipped in `dot_bash_aliases`). **Works out of the box on every Linux host in the fleet — no per-host setup, no credentials, no keyring, no firewall rule, no GRD configuration.** Just needs the `waypipe` binary on both ends (installed by default via our apt/dnf lines on all Linux hosts) and passwordless SSH (already set up). ~100–200 MB local per app window. This is the fleet-wide baseline; reach for it first. Works for browser, file manager, text editor, terminal, anything up through moderate GPU use.
+3. **Need a full remote desktop (not just one app)?** → `xfreerdp3` (client) + `gnome-remote-desktop` (server on GNOME hosts). ~50 MB local regardless of remote complexity — strictly cheaper than waypipe for seeing many apps at once, but requires per-host setup on the server (credentials, TLS cert, possibly a keyring unlock). Worth it only when #2 is ergonomically wrong for the workload (many windows, window-manager-level interaction, seeing the full desktop). See [Server setup](#server-setup-gnome-hosts-that-accept-rdp) below — note the Ubuntu 25.10 / GRD 48 handover bug.
+4. **Latency-critical (video scrubbing, high-refresh scrolling) and RDP isn't cutting it?** → Sunshine (server) + Moonlight (client). ~80 MB client with hardware H.264/H.265 decode. Heavier server setup; use only if #3 falls short.
+5. **Session needs to survive SSH drops / attach-detach across devices?** → `xpra`. Niche; covered as a footnote below.
 
-Skip: `xrdp` (GRD does the job on every GNOME host we have), `VNC` (RDP is strictly better), Guacamole in a browser (browser is the fat part on a low-RAM client).
+Skip: `xrdp` (GRD does the job on every GNOME host we have when GRD works), `VNC` (RDP is strictly better), Guacamole in a browser (browser is the fat part on a low-RAM client).
+
+**The practical upshot:** `wp` covers the common case with zero per-host state. Full-desktop RDP is the upgrade path when per-app forwarding isn't enough. Today on Ubuntu 25.10 the full-desktop path has a known bug (see below), so `wp` is doing the heavy lifting fleet-wide — and that's fine.
 
 ## Installed today by chezmoi
 
