@@ -60,7 +60,7 @@ To promote any of these to first-class would require adding a `pacman`/`zypper`/
 
 ## If the install hangs or fails
 
-The bootstrap flow is idempotent: `/tmp/install-dotfiles.sh` and `chezmoi apply` can both be re-run safely. If something breaks mid-way, you can usually just re-run the script.
+The bootstrap flow is idempotent: `install.sh` (curl-pipe) and `chezmoi apply` can both be re-run safely. If something breaks mid-way, you can usually just re-run the script.
 
 ### Symptom: install hangs silently on `brew update` or `git clone`
 
@@ -73,7 +73,7 @@ sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1
 sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
 ```
 
-Then re-run `/tmp/install-dotfiles.sh`. To make the change persistent, add the two `sysctl` lines to `/etc/sysctl.d/99-disable-ipv6.conf`.
+Then re-run `curl -fsSL https://raw.githubusercontent.com/uhop/dotfiles/main/install.sh | sh`. To make the change persistent, add the two `sysctl` lines to `/etc/sysctl.d/99-disable-ipv6.conf`.
 
 Alternatively, configure glibc to prefer IPv4 via `/etc/gai.conf`:
 
@@ -95,12 +95,12 @@ The installer adds Homebrew to `/home/linuxbrew/.linuxbrew/` (Linux) or `/opt/ho
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"   # Linux
 # or
 eval "$(/opt/homebrew/bin/brew shellenv)"                # macOS AS
-/tmp/install-dotfiles.sh
+curl -fsSL https://raw.githubusercontent.com/uhop/dotfiles/main/install.sh | sh
 ```
 
 Or start a fresh shell (log out and back in, or `exec bash -l`) — chezmoi's `.bashrc` sources Homebrew automatically once deployed.
 
-### Symptom: `/tmp/install-dotfiles.sh` aborts with a package-install error
+### Symptom: `install.sh` aborts with a package-install error
 
 Take note of the failed package name, install it manually with your distro's package manager (or skip if you don't need it), and re-run the script. Chezmoi's run-once and run-onchange scripts are designed to resume cleanly.
 

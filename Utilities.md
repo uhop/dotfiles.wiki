@@ -240,23 +240,27 @@ Hardening sets `PasswordAuthentication no` and `PermitRootLogin no`, then verifi
 
 ### bootstrap-dotfiles
 
-Prepare a remote host for dotfiles installation. Generates a platform-specific install script, uploads it, and prints instructions.
+Thin wrapper over [`install.sh`](https://github.com/uhop/dotfiles/blob/main/install.sh). Runs the curl-pipe entry point remotely over SSH or locally with an optional `jot-deploy` tail.
 
 **Usage:**
 
 ```bash
-bootstrap-dotfiles newhost            # upload install script
-ssht newhost                          # then run it interactively
-/tmp/install-dotfiles.sh
+# Remote: SSH + curl-pipe. Runs install.sh --yes on newhost.
+bootstrap-dotfiles newhost
+
+# Local self-bootstrap + pull secrets from S3 via jot-deploy.
+bootstrap-dotfiles --from-jot my-bundle-prefix
 ```
 
 **Options:**
 
 | Option | Description |
 |---|---|
-| `--github-user` | GitHub username for chezmoi (default: uhop) |
+| `--github-user <name>` | GitHub user owning the dotfiles repo (default: `$GITHUB_USERNAME` or `uhop`) |
+| `--branch <br>` | Branch of the dotfiles repo to fetch `install.sh` from (default: `main`) |
+| `--from-jot <prefix>` | Self-bootstrap locally; run `jot-deploy <prefix>` after chezmoi apply |
 
-The install script handles prerequisites, brew, and `chezmoi init --apply`. It prompts for sudo, chezmoi config, and offers a reboot at the end. Supports Debian/Ubuntu, Red Hat-like (Fedora, RHEL, CentOS, Rocky, Alma), macOS, and generic Linux (with manual prerequisite step).
+The actual OS-specific logic — prereqs, Homebrew, chezmoi init — lives in [`install.sh`](https://github.com/uhop/dotfiles/blob/main/install.sh) at the repo root. `bootstrap-dotfiles` owns only the surrounding flow (SSH reachability check, jot pre-flight, jot-deploy tail). See also the [curl-pipe option](Setting-Up-a-New-Machine#quick-path-a--zero-setup-on-the-target-curl-pipe) for bootstrapping without an operator machine.
 
 ## Git helpers
 

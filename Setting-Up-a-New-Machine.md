@@ -2,24 +2,43 @@
 
 One-time steps to bring a vanilla machine into this project. Once set up, day-to-day usage is covered by the [Workflows](Home) pages.
 
-## Quick path (from an existing machine)
+## Quick path A — zero setup on the target (curl-pipe)
 
-If you already have a machine with this project, two scripts automate the entire setup:
+If you can get a shell on the new machine (physically or via SSH) and it has network access, the fastest path is the authoritative bootstrap script hosted in this repo:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/uhop/dotfiles/main/install.sh | sh
+```
+
+Add `--yes` for unattended / CI use (no prompts):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/uhop/dotfiles/main/install.sh | sh -s -- --yes
+```
+
+The script installs OS prerequisites (curl + git + bash-4 + build tools), Homebrew, chezmoi, then runs `chezmoi init --apply uhop/dotfiles`. Requires an account with passwordless sudo (or root). Takes 5–15 minutes depending on network. Safe to re-run.
+
+## Quick path B — from an existing operator machine
+
+If you already have a machine with this project, `bootstrap-dotfiles` is a thin wrapper that pipes `install.sh` over SSH and runs it unattended on the target:
 
 ```bash
 # 1. Set up SSH access (dry-run first, then --apply)
 bootstrap-remote newhost
 bootstrap-remote newhost --apply
 
-# 2. Upload the install script
+# 2. SSH + curl-pipe in one command
 bootstrap-dotfiles newhost
-
-# 3. SSH into the new host and run it
-ssht newhost
-/tmp/install-dotfiles.sh
 ```
 
-The rest of this page documents what these scripts do, for manual setup or troubleshooting.
+To bootstrap the *local* machine and pull secrets from your jot bundle in one go:
+
+```bash
+# Pre-stage ~/.env + ~/.ssh/age.key from another machine or backup, then:
+bootstrap-dotfiles --from-jot my-bundle-prefix
+```
+
+The rest of this page documents what happens under the hood and what to do when the automated paths don't work.
 
 ## SSH key setup
 
