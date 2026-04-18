@@ -85,21 +85,27 @@ If passwordless sudo is available to `chezmoi apply`, the automation runs the fu
 - **Disables any stray user-mode daemon** (`systemctl --user disable --now gnome-remote-desktop.service` + `grdctl rdp disable`) to free port 3389.
 - **Opens UFW port 3389** via the `-grd-firewall` script where UFW is installed and active. Prints hints for `firewalld` / `iptables` / `nftables` otherwise.
 
-If passwordless sudo is **not** available (default, since `/etc/sudoers.d/chezmoi` doesn't allowlist `grdctl`), the script prints the exact sudo'd commands for you to run once. Subsequent applies see the daemon already running and no-op.
-
-**Credentials are never automated** — chezmoi won't bake a password into source. After the first apply, run:
+If passwordless sudo is **not** available (default, since `/etc/sudoers.d/chezmoi` doesn't allowlist `grdctl`), the script writes a helper to `/tmp/finish-grd-setup.sh` and tells you to run it. The helper is idempotent, prompts for the GRD username and password in a TTY (`read -rp` / `read -rsp`), and supplies them to `grdctl` directly — no `<grd-user>` / `<grd-password>` placeholder strings you could accidentally paste as literals:
 
 ```sh
-sudo grdctl --system rdp set-credentials <grd-user> <grd-password>
+bash /tmp/finish-grd-setup.sh
 ```
 
-Then test from a client:
+Subsequent chezmoi applies see the daemon already running and no-op.
+
+**Credentials are never baked into chezmoi source.** The same `/tmp/finish-grd-setup.sh` helper is also generated when the system daemon is configured but credentials are still unset (e.g., sudo was available on apply but no TTY to prompt). Run it the same way. For automation, pass credentials via env (avoid shell history — read from a secret store):
 
 ```sh
-xfreerdp3 /u:<grd-user> /p:<grd-password> /v:<host> +clipboard +dynamic-resolution /cert:tofu
+GRD_USER=... GRD_PASSWORD=... bash /tmp/finish-grd-setup.sh
 ```
 
-The GRD username is GRD-specific — doesn't have to match any Unix account. The password lives under `/etc/gnome-remote-desktop/`, encrypted at rest.
+Test from a client once credentials are set (substitute your chosen username and the target host):
+
+```sh
+xfreerdp3 /u:YOUR-GRD-USER /v:YOUR-HOST +clipboard +dynamic-resolution /cert:tofu
+```
+
+The GRD username is GRD-specific — doesn't have to match any Unix account. The password lives under `/etc/gnome-remote-desktop/`, encrypted at rest (TPM-backed when available else GKeyFile).
 
 Non-GNOME hosts (KDE, XFCE, ...) fall through — the automation gates on `.detect.desktop == "gnome"`. KDE's equivalent is `krdp` (Plasma 6.1+); xrdp covers non-GNOME Linux. Not automated today; manual setup, or file a follow-up.
 
