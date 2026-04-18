@@ -73,28 +73,137 @@ Set the `remoteDesktop` role during `chezmoi init --apply` (defaults to `client`
 chezmoi init --promptString remoteDesktop=server uhop/dotfiles
 ```
 
-With `remoteDesktop` set to `server` or `both` on a GNOME host, chezmoi automatically:
+With `remoteDesktop` set to `server` or `both` on a GNOME host, chezmoi targets the **`--system`** daemon — not the user-scope daemon. Rationale: user-mode stores credentials in the GNOME keyring (libsecret), and the default collection is locked over SSH without a live GUI login. The `--system` daemon stores credentials in `/etc/gnome-remote-desktop/` (root:gnome-remote-desktop, mode 0600, TPM-encrypted when a TPM is present, GKeyFile otherwise) — no keyring dance. It's also semantically the right match for "accept RDP connections including when nobody's logged in."
 
-- **Enables GRD via `grdctl`** on `chezmoi apply`: `rdp enable`, `disable-view-only`, `set-port 3389`, restarts the user service. Runs only when a user D-Bus session is available (logs in once or `loginctl enable-linger $USER` on headless hosts).
-- **Opens UFW port 3389** where UFW is installed and active. Prints hints for `firewalld` / `iptables` / `nftables` otherwise. Rule is unrestricted; restrict with `sudo ufw delete allow 3389/tcp && sudo ufw allow from <cidr> to any port 3389 proto tcp` for untrusted networks.
+If passwordless sudo is available to `chezmoi apply`, the automation runs the full setup:
 
-**Credentials are not automated** — chezmoi doesn't touch them to avoid baking secrets into source. Set after the first apply:
+- **Generates a self-signed TLS cert+key** (10-year) at `/etc/gnome-remote-desktop/rdp-tls.{crt,key}`.
+- **`sudo grdctl --system rdp enable / disable-view-only / set-port 3389 / set-tls-cert / set-tls-key`**.
+- **`sudo systemctl enable --now gnome-remote-desktop.service`** (system scope).
+- **Disables any stray user-mode daemon** (`systemctl --user disable --now gnome-remote-desktop.service` + `grdctl rdp disable`) to free port 3389.
+- **Opens UFW port 3389** via the `-grd-firewall` script where UFW is installed and active. Prints hints for `firewalld` / `iptables` / `nftables` otherwise.
+
+If passwordless sudo is **not** available (default, since `/etc/sudoers.d/chezmoi` doesn't allowlist `grdctl`), the script prints the exact sudo'd commands for you to run once. Subsequent applies see the daemon already running and no-op.
+
+**Credentials are never automated** — chezmoi won't bake a password into source. After the first apply, run:
 
 ```sh
-grdctl rdp set-credentials <grd-user> <grd-password>
+sudo grdctl --system rdp set-credentials <grd-user> <grd-password>
 ```
 
-Or via **Settings → System → Remote Desktop**. The username defaults to your Unix username; the password is a separate GRD-managed credential stored in the GNOME keyring.
+Then test from a client:
 
-**Headless hosts** (no logged-in GUI session): on GNOME 46+ (Ubuntu 24.10+, Fedora 40+) the **Headless** toggle in Settings enables connections without a live desktop. Or enable user-service lingering so the session manager runs without a login: `sudo loginctl enable-linger $USER`.
+```sh
+xfreerdp3 /u:<grd-user> /p:<grd-password> /v:<host> +clipboard +dynamic-resolution /cert:tofu
+```
+
+The GRD username is GRD-specific — doesn't have to match any Unix account. The password lives under `/etc/gnome-remote-desktop/`, encrypted at rest.
 
 Non-GNOME hosts (KDE, XFCE, ...) fall through — the automation gates on `.detect.desktop == "gnome"`. KDE's equivalent is `krdp` (Plasma 6.1+); xrdp covers non-GNOME Linux. Not automated today; manual setup, or file a follow-up.
+
+### Known issue on Ubuntu 25.10 / GRD 48 — handover crashes, fall back to user mode
+
+`gnome-remote-desktop 48.0-4ubuntu0.2` on Ubuntu 25.10 has an assertion failure in the remote-login handover path. After the system daemon accepts auth and tries to hand the client off to a fresh GDM session, the per-session daemon crashes with:
+
+```
+gnome-remote-desktop-daemon: ../src/libei-connection.c:75:
+  ei_connection_get_context: Assertion `connection' failed.
+```
+
+Symptom from the client: blank black RDP window for ~10 seconds, then `Connection reset by peer` (`ERRCONNECT_CONNECT_TRANSPORT_FAILED`). Confirmed 2026-04-17 on mini; reproducible on any Ubuntu 25.10 + GNOME host.
+
+**Workaround — user-mode GRD attached to an existing graphical session:**
+
+1. **Log in graphically on the target host's console** (physical monitor or remote KVM) with your password — this unlocks the GNOME keyring via PAM. An existing text/tty session doesn't unlock the keyring; graphical login is required.
+2. **Configure user-mode GRD in that session** (open a terminal on the GNOME desktop, not SSH):
+   ```sh
+   grdctl rdp enable
+   grdctl rdp disable-view-only
+   grdctl rdp set-port 3389
+   grdctl rdp set-tls-cert ~/.local/share/gnome-remote-desktop/rdp-tls.crt
+   grdctl rdp set-tls-key  ~/.local/share/gnome-remote-desktop/rdp-tls.key
+   grdctl rdp set-credentials <grd-user> <grd-password>
+   systemctl --user restart gnome-remote-desktop.service
+   ```
+3. **Stop the broken system daemon** so it doesn't fight for port 3389:
+   ```sh
+   sudo systemctl disable --now gnome-remote-desktop.service
+   ```
+4. **Leave the graphical session logged in.** User-mode GRD attaches to that live session (shared-desktop model), so the session must exist when a client connects. If the host reboots, repeat steps 1-2.
+
+Downside: needs a live user session; no handover to a fresh session. Upside: avoids the libei crash entirely, keyring-unlock side effect included. Good fit for trusted home / LAN hosts where someone's logged in anyway.
+
+Track the upstream bug; when a fixed `gnome-remote-desktop` lands in Ubuntu updates, the system-mode automation in the chezmoi script will resume working without changes (it's idempotent).
+
+## Per-app alternative — `waypipe`
+
+Don't want to log in graphically on every server just to RDP into it? For single-app workflows, `waypipe` forwards a remote app's Wayland surface over SSH. No handover, no keyring, no GRD involvement. Works on every host-pair where both ends run Wayland (GNOME on Ubuntu 24+). Already installed on every `.hasGui` host via the apt general list.
+
+**Use `--no-gpu` for SSH'd server sessions** — by default waypipe tries to share GPU buffers via DMA-BUF at `/dev/dri/renderD128`, which is mode 0660 group `render` and governed by logind's seat0 ACL. SSH sessions aren't granted that ACL (no seat), so waypipe fails with `S...: Failed to open drm fd: Permission denied` and hangs. `--no-gpu` falls back to shared-memory transport — slightly slower on GPU-heavy apps (video, 3D), unnoticeable on everything else (calculator, file manager, text editor, terminal, browser).
+
+The dotfiles `dot_bash_aliases` defines a `wp` function that does this:
+
+```sh
+wp() { waypipe --no-gpu ssh "$@"; }
+```
+
+Usage from a Wayland terminal (so `$WAYLAND_DISPLAY` is set):
+
+```sh
+wp <host> <app> [args...]
+
+# Examples
+wp mini gnome-calculator
+wp mini nautilus
+wp mini firefox
+wp mini -- bash -c 'cd ~/some-project && code .'
+```
+
+Each invocation = one local window running a single remote app. When the remote app exits, the local window closes. No session state.
+
+**Want GPU sharing too?** (For large apps where software rendering is noticeable.) Add yourself to the `render` group on the target host, then log out + back in fully:
+
+```sh
+ssh <host> 'sudo gpasswd -a $USER render'
+# Log out of the host and re-ssh so group membership picks up.
+```
+
+After that, `waypipe ssh <host> <app>` (without `--no-gpu`) works. The `wp` helper still forces `--no-gpu` for consistency across hosts where the group add hasn't been done; drop the flag manually on a per-invocation basis when you want GPU sharing.
+
+Caveats:
+- Both ends need `waypipe` (yes — shipped via our apt general list on all `.hasGui` Linux hosts).
+- macOS and Windows have no Wayland, so this doesn't help cross-platform.
+- Large/GPU-heavy apps still want native; waypipe forwards the compositor surface but GPU rendering happens remotely then blits locally — fine for most GUIs, limited for video scrubbing.
+- Ignore `libEGL warning: failed to get driver name` / `MESA: error: ZINK` / similar on `--no-gpu` — the app probed for GPU, didn't get it, fell back to software. No impact on usability.
+
+## `xpra` — sessions that survive SSH drops
+
+If you want a remote app that persists across disconnects (laptop sleep, Wi-Fi flap), install `xpra` on-demand (not shipped by default):
+
+```sh
+sudo apt install xpra  # on both ends
+
+# Server (remote):
+xpra start ssh://eugene@mini/100 --start=firefox
+
+# Client (local):
+xpra attach ssh://eugene@mini/100
+# (Detach any time with Ctrl+C; the remote app keeps running.)
+# Re-attach later from the same or a different client:
+xpra attach ssh://eugene@mini/100
+```
+
+Niche — waypipe covers most per-app needs without the session-persistence overhead. Reach for xpra only when you specifically need attach/detach.
 
 ## Troubleshooting
 
 ### `xfreerdp3: command not found`
 
 Older distro (Ubuntu 22.04, Debian 12): you have `freerdp2-x11` and the binary is `xfreerdp` (no `3` suffix). Use `xfreerdp` instead.
+
+### `failed to open display` / `$DISPLAY environment variable is properly set`
+
+You're running `xfreerdp3` from an SSH session that has no attached X server or Wayland compositor. RDP clients need a local display to render into. Open a terminal on the client host's **physical** desktop session (not via SSH) and re-run. Alternatively, `ssh -X <client-host>` forwards X11 over SSH if you really need to invoke it remotely, but that's a weird workflow — the RDP window would be double-tunneled.
 
 ### Connection hangs on first attempt, then works
 
@@ -115,6 +224,38 @@ Some distros ship an AppArmor profile for `waypipe` that blocks its socket. Chec
 ### RDP reports "no such user" or refuses auth
 
 GRD's user+password is NOT your Unix credentials. Set via Settings → System → Remote Desktop. The GRD username defaults to your Unix username; the password is a fresh one GRD manages in the GNOME keyring.
+
+### `grdctl rdp set-credentials` fails with `BIO_new failed for certificate` or `RDP server certificate is invalid`
+
+GRD needs a TLS cert + key pair before it can accept any configuration that spins up the RDP server. The chezmoi automation generates a self-signed pair at `~/.local/share/gnome-remote-desktop/rdp-tls.{crt,key}` on first apply. If you hit this error outside the automated path, run:
+
+```sh
+mkdir -p ~/.local/share/gnome-remote-desktop
+openssl req -newkey rsa:4096 -nodes -x509 -days 3650 \
+  -keyout ~/.local/share/gnome-remote-desktop/rdp-tls.key \
+  -out   ~/.local/share/gnome-remote-desktop/rdp-tls.crt \
+  -subj "/CN=$(hostname)"
+grdctl rdp set-tls-cert ~/.local/share/gnome-remote-desktop/rdp-tls.crt
+grdctl rdp set-tls-key  ~/.local/share/gnome-remote-desktop/rdp-tls.key
+```
+
+Clients connect with `/cert:ignore` or `/cert:tofu` anyway; no trusted-CA cert needed.
+
+### `grdctl rdp set-credentials` fails with `Cannot create an item in a locked collection`
+
+The GNOME keyring's default collection is locked. libsecret can't write the credential until it's unlocked. Two paths:
+
+1. **Log in once on the GNOME desktop locally.** A graphical login unlocks the keyring for the session; subsequent SSH commands inherit the unlocked state via D-Bus.
+2. **Headless-only host, no GUI login available**: unlock from the shell. Requires the keyring password, which matches your Unix login password on a fresh GNOME install unless you changed it:
+   ```sh
+   echo -n 'YOUR_LOGIN_PASSWORD' | gnome-keyring-daemon --unlock
+   grdctl rdp set-credentials <grd-user> <grd-password>
+   ```
+   Or via `secret-tool`:
+   ```sh
+   secret-tool search --all --unlock service whatever 2>/dev/null || true
+   ```
+   (The query text is irrelevant; `--unlock` triggers the unlock prompt.)
 
 ## Not yet automated by dotfiles
 
