@@ -174,7 +174,7 @@ After that, `waypipe ssh <host> <app>` (without `--no-gpu`) works. The `wp` help
 
 Caveats:
 - Both ends need `waypipe` (yes — shipped via our apt general list on all `.hasGui` Linux hosts).
-- macOS and Windows have no Wayland, so this doesn't help cross-platform.
+- **macOS and Windows clients can't use `wp`.** Wayland doesn't exist on macOS (Quartz/Cocoa) or Windows (Win32). No remote Wayland surface can render locally. For a Mac/Windows client needing remote Linux GUI: use RDP (MS Remote Desktop) against a GRD host, or SSH+XQuartz for one-off X11 apps, or run a Linux VM and `wp` from inside it.
 - Large/GPU-heavy apps still want native; waypipe forwards the compositor surface but GPU rendering happens remotely then blits locally — fine for most GUIs, limited for video scrubbing.
 - Ignore `libEGL warning: failed to get driver name` / `MESA: error: ZINK` / similar on `--no-gpu` — the app probed for GPU, didn't get it, fell back to software. No impact on usability.
 
