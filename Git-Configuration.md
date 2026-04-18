@@ -20,7 +20,7 @@
 
 Delta is wired into `core.pager` / `interactive.diffFilter` / `pager.diff`, so every `git diff`, `git log -p`, `git show`, `git add -p` etc. flows through it. Defaults:
 
-- **Theme:** `GitHub` (preview others with `delta --list-syntax-themes`).
+- **Theme:** `Monokai Extended` — shared with `bat` via `~/.config/bat/config` so `git diff` and `cat`/`bat` render syntax identically. Preview alternatives with `delta --list-syntax-themes` or `bat --list-themes`.
 - **Layout:** inline (side-by-side off). Laptop-first; wide layout on demand.
 - **`navigate = true`** — press `n`/`N` in the pager to jump between hunks.
 - **`line-numbers = true`** — gutter with before/after line numbers.
