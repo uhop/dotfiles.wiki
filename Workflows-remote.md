@@ -1,6 +1,6 @@
 # Workflows: remote
 
-Day-to-day remote access. For one-time SSH and machine setup see [Setting Up a New Machine](Setting-Up-a-New-Machine). For tmux configuration see [Application Notes](Application-Notes).
+Day-to-day remote access. For one-time SSH and machine setup see [Setting Up a New Machine](Setting-Up-a-New-Machine). For tmux configuration see [Application Notes](Application-Notes). For running GUI programs on a remote host and displaying them locally, see [Remote GUI](Remote-GUI).
 
 ## Connecting
 
