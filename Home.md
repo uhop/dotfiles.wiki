@@ -11,7 +11,7 @@ Personal dotfiles managed by [chezmoi](https://www.chezmoi.io/). See the [README
 ## General information
 
 - **[Shell Environment](Shell-Environment)** — `.bashrc` setup (prompt, brew, nvm, pyenv, fzf, exports), `.bash_aliases` (eza, zoxide, rsync, git shortcuts, search functions, SSH+tmux helpers)
-- **[Git Configuration](Git-Configuration)** — Git aliases, pretty formats, diff-so-fancy, shell shortcuts, custom git commands
+- **[Git Configuration](Git-Configuration)** — Git aliases, pretty formats, delta + difftastic diff viewers, shell shortcuts, custom git commands
 - **[Application Notes](Application-Notes)** — tmux, Micro, Kitty, GNOME, doas, etckeeper, ufw, TeX/LaTeX, flatpak, CUPS
 - **[Utilities](Utilities)** — Custom CLI utilities: `upd`, `cln`, `pick`, `goup`, `ollama-sync`, `mount-raid`, git helpers, Node.js helpers
   - **[arx](Arx)** — View/extract archives

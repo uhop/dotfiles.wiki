@@ -4,26 +4,54 @@
 
 | Setting | Value | Purpose |
 |---|---|---|
-| `core.pager` | `diff-so-fancy \| less --tabs=4 -RFX` | Pretty diffs |
+| `core.pager` | `delta` | Syntax-highlighting pager |
 | `core.editor` | `micro` | Default editor |
 | `core.autocrlf` | `input` | Convert CRLF→LF on commit, keep LF on checkout |
 | `core.whitespace` | `trailing-space,-space-before-tab,cr-at-eol` | Whitespace error detection |
-| `interactive.diffFilter` | `diff-so-fancy --patch` | Interactive staging diffs |
+| `interactive.diffFilter` | `delta --color-only` | Interactive staging diffs |
 | `init.defaultBranch` | `main` | Default branch name |
 | `pull.rebase` | `false` | Merge on pull (no rebase) |
 | `push.autoSetupRemote` | `true` | Auto-track remote on first push |
 | `remote "origin".prune` | `true` | Auto-prune stale remote branches on fetch |
 
-## Color scheme
+## Diff viewers
 
-Configured for [diff-so-fancy](https://github.com/so-fancy/diff-so-fancy):
+### [delta](https://github.com/dandavison/delta) — line-based, syntax-highlighted (default)
+
+Delta is wired into `core.pager` / `interactive.diffFilter` / `pager.diff`, so every `git diff`, `git log -p`, `git show`, `git add -p` etc. flows through it. Defaults:
+
+- **Theme:** `GitHub` (preview others with `delta --list-syntax-themes`).
+- **Layout:** inline (side-by-side off). Laptop-first; wide layout on demand.
+- **`navigate = true`** — press `n`/`N` in the pager to jump between hunks.
+- **`line-numbers = true`** — gutter with before/after line numbers.
+- **`diff.colorMoved = default`** — reformats moved-line blocks so they stand out from genuine edits.
+
+The retained legacy `[color "diff"]` / `[color "diff-highlight"]` sections feed plain `git diff` when delta isn't available (failure fallback). Values:
 
 - **Old lines:** red bold, highlight on color 52
 - **New lines:** green bold, highlight on color 22
-- **Meta:** color 11
-- **Fragment headers:** magenta bold
-- **Function context:** color 146 bold
-- **Commit hash:** yellow bold
+- **Meta:** color 11 · **Fragment headers:** magenta bold · **Function context:** color 146 bold · **Commit hash:** yellow bold
+
+#### Wide (side-by-side) layout on demand
+
+Inline is the default because a 13″ / 14″ laptop panel runs out of columns for side-by-side. The `[delta "wide"]` named feature flips it on for a single invocation:
+
+```sh
+git dw                          # alias: wide `git diff`
+git -c delta.features=wide show # ad-hoc wide on any command
+```
+
+### [difftastic](https://github.com/Wilfred/difftastic) — structural (AST) diff, on demand
+
+Difftastic parses both sides into syntax trees and diffs the trees, so reformats, moves, and rearrangements show as the small edits they really are. Not wired into `git diff` — it's registered as a `difftool`:
+
+```sh
+git dft                         # alias: structural diff of unstaged changes
+git dft --cached                # staged changes
+git dft main..HEAD              # branch range
+```
+
+`diff.tool = difftastic` makes `git difftool` use it by default. Good fit for: big refactors, whitespace-only churn, auto-formatter passes, file moves. Not a pager replacement — line-based delta stays the workhorse.
 
 ## Pretty formats
 
@@ -68,6 +96,8 @@ Used by: `sl`, `last`
 | `git save` | `add -A && commit -m 'chore: savepoint'` | Quick save-all commit |
 | `git force-push` | `push --force-with-lease` | Safe force push |
 | `git patch` | `--no-pager diff --no-color` | Plain-text patch output |
+| `git dw` | `-c delta.features=wide diff` | Wide (side-by-side) diff via delta |
+| `git dft` | `difftool` | Structural (AST) diff via difftastic |
 | `git precommit` | `diff --cached --diff-algorithm=minimal -w` | Review staged changes (ignore whitespace) |
 | `git unmerged` | `diff --name-only --diff-filter=U` | List unmerged files |
 

@@ -1,6 +1,6 @@
 # Workflows: git
 
-See [Git Configuration](Git-Configuration) for aliases, pretty formats, and diff-so-fancy setup. See [Shell Environment &sect; Git shell aliases](Shell-Environment#git-shell-aliases) for the full alias table with completions.
+See [Git Configuration](Git-Configuration) for aliases, pretty formats, and diff viewers (delta + difftastic). See [Shell Environment &sect; Git shell aliases](Shell-Environment#git-shell-aliases) for the full alias table with completions.
 
 ## Interactive git
 
