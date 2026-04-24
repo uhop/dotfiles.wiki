@@ -1,20 +1,20 @@
-# txop
+# cxop
 
-Pre-compress text (and other compressible) files into sibling variants for HTTP content negotiation. For every eligible source, `txop` writes `.gz`, `.br`, and `.zst` next to it, so the CDN / edge Lambda / `nginx gzip_static` / etc. can pick the encoding the client advertised in `Accept-Encoding`.
+Pre-compress files into sibling variants for HTTP content negotiation. For every eligible source, `cxop` writes `.gz`, `.br`, and `.zst` next to it, so the CDN / edge Lambda / `nginx gzip_static` / etc. can pick the encoding the client advertised in `Accept-Encoding`. The name is **c**ompress-**xop**, following [`imop`](Imop)'s shape (batch producer with options.bash scaffolding).
 
 **Decompression pairs with [arx](Arx)** &mdash; `arx file.html.br` handles the reverse.
 
 ## Usage
 
 ```
-txop file.html                      # Compress one file to siblings
-txop public/                        # Walk a directory tree
-txop --only html,css,js public/     # Restrict to an allowlist
-txop --formats br,zst public/       # Skip gzip
-txop clean public/                  # Remove .gz/.br/.zst siblings
+cxop file.html                      # Compress one file to siblings
+cxop public/                        # Walk a directory tree
+cxop --only html,css,js public/     # Restrict to an allowlist
+cxop --formats br,zst public/       # Skip gzip
+cxop clean public/                  # Remove .gz/.br/.zst siblings
 ```
 
-Directory or file is inferred automatically &mdash; `txop <path>` becomes `batch` for a directory, `compress` for a file.
+Directory or file is inferred automatically &mdash; `cxop <path>` becomes `batch` for a directory, `compress` for a file.
 
 ## Commands
 
@@ -36,7 +36,7 @@ Directory or file is inferred automatically &mdash; `txop <path>` becomes `batch
 | `-q, --quality N` | Quality 0&ndash;100 (default: 100, mapped per codec) |
 | `--best` | Slow-but-best: `zopfli` for `.gz`, `--ultra -22` for `.zst` |
 | `--min-size N` | Skip sources smaller than N bytes (default: 150) |
-| `--min-ratio PCT` | Drop variant unless at least PCT% smaller than source (default: 0) |
+| `--min-ratio PCT` | Drop variant unless at least PCT% smaller than source; `0` = no check (default: 0) |
 | `--force` | Re-compress even when sibling mtime is fresh |
 | `--keep-larger` | Don't delete existing siblings that fail the size check |
 | `-j, --jobs N` | Parallel jobs (default: 1, 0 = nproc) |
@@ -59,9 +59,9 @@ Override the list with `--only EXT,...` (allowlist &mdash; *nothing else* is com
 
 ### Size-check safety net
 
-Every candidate variant is written to a temp file first, then compared to the source size. Variants that fail to shrink (`variant >= source`, or `variant >= source * (1 - min_ratio/100)` when `--min-ratio` tightens the threshold) are discarded. This catches unknown file types that happen to be non-compressible (e.g. pre-compressed formats not on the blocklist).
+By default (`--min-ratio 0`) every variant produced by the codec is kept, even if it's larger than the source &mdash; the compressor decides, not `cxop`. Pass `--min-ratio PCT` to drop variants that don't beat the source by at least PCT% (e.g. `--min-ratio 5` keeps only variants at least 5% smaller; useful when you'd rather fall back to the uncompressed original than serve a marginal win).
 
-Existing siblings that fail the check are deleted by default so the deploy state matches the current rules. Use `--keep-larger` to preserve them.
+When the check does drop a variant, any existing stale sibling is also deleted so the deploy state matches the current rules. Use `--keep-larger` to preserve them instead.
 
 ## Codecs
 
@@ -81,7 +81,7 @@ dnf install gzip zopfli brotli zstd     # Fedora; zopfli is in EPEL on RHEL-like
 
 ## Freshness and re-runs
 
-Re-running `txop` on an already-compressed tree is fast: for each (source, codec) pair, if the sibling exists and its mtime is not older than the source's, the existing sibling is kept untouched. Touch the source (or use `--force`) to re-compress.
+Re-running `cxop` on an already-compressed tree is fast: for each (source, codec) pair, if the sibling exists and its mtime is not older than the source's, the existing sibling is kept untouched. Touch the source (or use `--force`) to re-compress.
 
 ## Blog deploy example
 
@@ -89,19 +89,19 @@ For a Hugo build in `public/` fronted by CloudFront + the `aws-website-cdn-cdk` 
 
 ```bash
 hugo
-txop --jobs 0 public/
+cxop --jobs 0 public/
 aws s3 sync public/ s3://<bucket>/ --delete
 ```
 
-`aws s3 sync` uploads both originals and siblings; the Lambda (`lambda/index.mjs`) reads `<key> + .br|.zst|.gz` from S3 based on `Accept-Encoding`. The Lambda's current content-type dispatch covers text/plain, text/html, text/css, application/javascript, application/json, application/xml &mdash; broadening it (e.g. to `image/svg+xml`, `application/wasm`, `font/ttf`) is a separate change on the Lambda side; `txop` already produces variants for anything eligible.
+`aws s3 sync` uploads both originals and siblings; the Lambda (`lambda/index.mjs`) reads `<key> + .br|.zst|.gz` from S3 based on `Accept-Encoding`. The Lambda's current content-type dispatch covers text/plain, text/html, text/css, application/javascript, application/json, application/xml &mdash; broadening it (e.g. to `image/svg+xml`, `application/wasm`, `font/ttf`) is a separate change on the Lambda side; `cxop` already produces variants for anything eligible.
 
 ## Pairing with arx
 
-`txop` is compression-only. To undo a variant, use [arx](Arx):
+`cxop` is compression-only. To undo a variant, use [arx](Arx):
 
 ```bash
 arx file.html.br        # decompress to file.html
 arx list file.html.gz   # inspect without extracting
 ```
 
-`arx` already handles single-file `.gz`, `.br`, `.zst` via its codec-lookup table, so there's no separate `txop --decompress` mode.
+`arx` already handles single-file `.gz`, `.br`, `.zst` via its codec-lookup table, so there's no separate `cxop --decompress` mode.

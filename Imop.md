@@ -58,6 +58,6 @@ brew install jpegoptim mozjpeg oxipng pngquant webp libavif
 brew install guetzli zopfli    # slow-but-best compressors (optional)
 ```
 
-## Sibling: txop
+## Sibling: cxop
 
-For *text* and generally-compressible files, reach for [txop](Txop). `imop` handles raster images (JPEG/PNG/WebP/AVIF); `txop` produces `.gz`/`.br`/`.zst` variants for everything else compressible. Same scaffolding (options.bash, batch + parallel + dry-run), different codecs.
+For general compression (`.gz`/`.br`/`.zst` sibling variants for HTTP content negotiation), reach for [cxop](Cxop). `imop` handles raster images (JPEG/PNG/WebP/AVIF); `cxop` produces generic compression siblings for anything else worth compressing. Same scaffolding (options.bash, batch + parallel + dry-run), different codecs.

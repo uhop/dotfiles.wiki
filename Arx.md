@@ -64,3 +64,7 @@ If no arguments are provided, `arx` shows help. If only an archive argument is p
 | `.xz` | XZ compressed file |
 | `.zst` | Zstandard compressed file |
 | `.Z` | Compress (LZW) compressed file |
+
+## Sibling: cxop
+
+For the inverse direction — producing `.gz`/`.br`/`.zst` sibling variants from arbitrary sources for HTTP `Accept-Encoding` content negotiation — see [cxop](Cxop). `arx` does decomposition (list + extract); `cxop` does composition (produce variants). Together they cover both directions of single-file compression.

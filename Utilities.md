@@ -160,9 +160,9 @@ Set up periodic scheduled tasks using systemd timers (Linux) or launchd system d
 
 Optimize and convert images for the web. Automatically selects the best available tool for each format with fallback chains. See **[imop](Imop)** for full documentation, supported formats, and tool preference chains.
 
-### txop
+### cxop
 
-Pre-compress text and other compressible files into `.gz`/`.br`/`.zst` siblings for HTTP `Accept-Encoding` content negotiation. Negative-list file selection with a size-check safety net; decompression pairs with [arx](Arx). See **[txop](Txop)** for full documentation, codec tools, and deploy-pipeline integration.
+Pre-compress files into `.gz`/`.br`/`.zst` siblings for HTTP `Accept-Encoding` content negotiation. Negative-list file selection with a size-check safety net; decompression pairs with [arx](Arx). See **[cxop](Cxop)** for full documentation, codec tools, and deploy-pipeline integration.
 
 ### arx
 
