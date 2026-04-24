@@ -64,6 +64,14 @@ If no arguments are provided, `jot` lists available files. If only one argument 
 | `.xz` | XZ compressed file |
 | `.zst` | Zstandard compressed file |
 
+### Naming convention: long-form `.tar.gz`, not `.tgz`
+
+`jot` composes codec chains left-to-right by dot-separated extension (`tar.gz.age` = tar, then gzip, then age-encrypt). **Always write compressed tarballs as `.tar.gz` / `.tar.bz2` / `.tar.xz`, never as the shortcuts `.tgz` / `.tbz2` / `.txz`.**
+
+The reason is that the shortcuts don't survive composition. `.tar.gz.age` is unambiguously "tar, then gzip, then age"; `.tgz.age` would have to be either "tgz (one fused codec) then age" or "tar+gz then age" — `jot`'s parser picks one, but the written name no longer documents the actual pipeline. Long-form is lossless whenever a third codec gets appended, which is the common case (`.age` and sometimes `.zst` on top of a tarball).
+
+`arx` stays lenient on input and accepts both `.tar.gz` and `.tgz` when extracting third-party archives &mdash; that's a one-off read concern, not a composition concern. In jot output, stay in the long form.
+
 ## Sharing sensitive files across machines
 
 Sensitive per-machine files (`~/.env`, `~/.msmtprc`, `~/.ssh/age.key`, API tokens, SSL certificates) can't live in git or chezmoi. When machines can't reach each other directly (different networks, NAT, cloud instances), `jot` serves as a secure intermediary &mdash; files are encrypted at rest on S3 and in transit over HTTPS.
