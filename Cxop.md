@@ -7,14 +7,18 @@ Pre-compress files into sibling variants for HTTP content negotiation. For every
 ## Usage
 
 ```
-cxop file.html                      # Compress one file to siblings
-cxop public/                        # Walk a directory tree
-cxop --only html,css,js public/     # Restrict to an allowlist
-cxop --formats br,zst public/       # Skip gzip
-cxop clean public/                  # Remove .gz/.br/.zst siblings
+cxop file.html                       # Compress one file to siblings
+cxop public/                         # Walk a directory tree
+cxop --only html,css,js public/      # Restrict to an allowlist
+cxop --formats br,zst public/        # Skip gzip
+cxop clean file.html                 # Remove siblings of a single file
+cxop clean public/                   # Remove siblings tree-wide
+cxop clean --no-recursive public/    # Remove siblings, top level only
+cxop clean --orphans public/         # Include orphans (source missing)
+cxop exts public/                    # Survey extensions + allowlist hint
 ```
 
-Directory or file is inferred automatically &mdash; `cxop <path>` becomes `batch` for a directory, `compress` for a file.
+Directory or file is inferred automatically &mdash; `cxop <path>` becomes `batch` for a directory, `compress` for a file. `clean <path>` follows the same convention: pass a file to clean just its three siblings, or a directory to clean tree-wide.
 
 ## Commands
 
@@ -23,7 +27,8 @@ Directory or file is inferred automatically &mdash; `cxop <path>` becomes `batch
 | `auto <path>` | Infer: file &rarr; compress; directory &rarr; batch (default) |
 | `compress`, `c` | Compress one file to sibling variants |
 | `batch`, `b` | Walk a directory and compress eligible files |
-| `clean` | Remove `.gz`/`.br`/`.zst` siblings from a tree |
+| `clean` | Remove `.gz`/`.br`/`.zst` siblings for a file or under a directory |
+| `exts`, `extensions` | Survey extensions in a directory: count, eligibility, and an `--only` allowlist suggestion |
 
 ## Options
 
@@ -39,6 +44,8 @@ Directory or file is inferred automatically &mdash; `cxop <path>` becomes `batch
 | `--min-ratio PCT` | Drop variant unless at least PCT% smaller than source; `0` = no check (default: 0) |
 | `--force` | Re-compress even when sibling mtime is fresh |
 | `--keep-larger` | Don't delete existing siblings that fail the size check |
+| `--no-recursive` | `clean` / `exts`: act on the top directory only, don't descend |
+| `--orphans` | `clean`: also remove variants whose original source is missing (default: skip and report) |
 | `-j, --jobs N` | Parallel jobs (default: 1, 0 = nproc) |
 | `-n, --dry-run` | Show commands without writing |
 
@@ -82,6 +89,45 @@ dnf install gzip zopfli brotli zstd     # Fedora; zopfli is in EPEL on RHEL-like
 ## Freshness and re-runs
 
 Re-running `cxop` on an already-compressed tree is fast: for each (source, codec) pair, if the sibling exists and its mtime is not older than the source's, the existing sibling is kept untouched. Touch the source (or use `--force`) to re-compress.
+
+## Cleaning variants
+
+`cxop clean <path>` removes `.gz`/`.br`/`.zst` siblings &mdash; use it before re-running with different codec / quality settings, or as a final step in a deploy that doesn't want variants on disk anymore.
+
+- `cxop clean file.html` &mdash; clean just one file's three siblings. Fastest path when you need to re-compress a single asset.
+- `cxop clean public/` &mdash; walk the tree, remove every sibling next to a still-present source.
+- `cxop clean --no-recursive public/` &mdash; top level only, don't descend into subdirectories.
+
+**Orphans:** a sibling whose source file is gone is called an *orphan*. By default `clean` **skips** orphans and reports the count; pass `--orphans` to include them. The default exists because an orphaned `abc.txt.gz` may be the only remaining copy of that content; silently deleting it could be data loss. Inspect what you have (`cxop exts` helps) before opting in.
+
+`clean` supports `--dry-run` / `-n` &mdash; the summary shows *Would remove* counts instead of *Removed*.
+
+## Surveying extensions
+
+`cxop exts <dir>` walks the tree and aggregates by file extension &mdash; useful when preparing an `--only` allowlist, auditing where disk space is going, or checking whether the default blocklist catches what you expect:
+
+```
+$ cxop exts public/
+Extensions under public/:
+       SIZE    COUNT  EXT               STATUS
+    12.3 MB       15  .png              skip (blocked)
+     4.1 MB      210  .html             compress
+   892.3 KB       45  .css              compress
+   512.1 KB       22  .js               compress
+     8.4 KB        2  .webmanifest      compress
+
+294 file(s), 17.8 MB total, 5 unique extension(s).
+Current filters would compress 279 file(s) / 5.5 MB (31% of size, 94% of count), skip 15 file(s) / 12.3 MB.
+
+Allowlist for the compressible set:
+  --only html,css,js,webmanifest
+```
+
+Rows are sorted by accumulated size (largest first) so the heaviest extensions are at the top &mdash; answers "where is the space going?" at a glance. The split between *size* and *count* in the summary line is often revealing: a handful of big PNGs can be 70% of disk while compressible text is 99% of files.
+
+The output reflects whatever `--only` / `--exclude` / `--include` you pass alongside &mdash; so you can iterate: run `exts`, see what's classified how, tweak the flags, re-run. The allowlist suggestion at the bottom is paste-ready; drop it into a `cxop --only … public/` invocation if you want exactly those extensions compressed.
+
+`exts` honors `--no-recursive` if you only care about the top-level.
 
 ## Blog deploy example
 
