@@ -140,6 +140,26 @@ Tab completion and `playbash hosts` know about literal `Host` entries from `~/.s
 
 Before any ssh work, the runner probes all targets with `ssh -o ConnectTimeout=2 true` (parallelized). Offline hosts are shown with a distinct `offline` status and excluded from success/failure counts. Use `-N` / `--no-precheck` to skip the probe.
 
+### Compressed transport for `put` / `get` / staging
+
+Every byte-transport pipeline in playbash compresses with zstd when both sides of the SSH connection can speak it:
+
+- **`put`** / **`get`** on **directories** &mdash; the tar stream runs through zstd before/after ssh.
+- **`put`** / **`get`** on **single files** &mdash; the file content runs through zstd directly; no tar involved.
+- **Directory-playbook staging** &mdash; same as directory `put` (tar + zstd).
+- **Single-file staging** (pushing the PTY wrapper, the helper library, or a custom playbook script to a vanilla host) &mdash; same as single-file `put`.
+
+On text-heavy content (shell scripts, configs, logs, dotfiles) this typically sends 3-5&times; fewer bytes at near-zero CPU cost. Single-file transfers compress **unconditionally** when zstd is available &mdash; we trade ~1-2% framing overhead on already-compressed content (tarballs, jpegs) for the simpler "if the capability is there, it gets used" rule. `exec` is the only transfer-like command that never compresses because it doesn't send a byte payload at all.
+
+The local side uses Node's built-in **`zlib.createZstdCompress`** / **`createZstdDecompress`** (available since Node 22.15, April 2025). No `zstd` binary on the operator's box is required &mdash; every supported Node LTS carries the codec. "Supported" here means the set still in security-support per [endoflife.date/nodejs](https://endoflife.date/nodejs); end-of-life Nodes may lack the codec and fall back to raw transport transparently. The remote side still uses the `zstd` binary because the remote is a raw shell, not a Node process.
+
+Capability is detected per host:
+
+- **Local check** is static: `typeof zlib.createZstdCompress === 'function'`. Present on any in-support Node release; only returns false on end-of-life Nodes.
+- **Remote probe** is a single `command -v zstd` over ssh, cached on disk at `~/.cache/playbash/capabilities/<host>.json`. First transfer to a host costs one extra ssh round trip for the probe; subsequent transfers (any process, any day) read the cache.
+- **`playbash doctor`** probes every reachable host and warms the cache &mdash; each host shows a `zstd: present` or `zstd: missing on remote` line. If you install zstd on a host that previously lacked it, run `playbash doctor` to refresh the cache, or delete the JSON file directly.
+- **Missing zstd on the remote**, or a Node old enough to lack `createZstdCompress`, falls through to raw transport silently &mdash; a capability miss never fails a transfer. No gzip fallback; the choice is zstd-or-nothing.
+
 ## Single-host vs fan-out
 
 A single resolved target uses the **live rectangle** (last N lines of output, sticky to the most recent activity, ANSI-sanitized so the local terminal stays clean).
