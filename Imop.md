@@ -57,3 +57,7 @@ Supported formats: **JPEG**, **PNG**, **WebP**, **AVIF**.
 brew install jpegoptim mozjpeg oxipng pngquant webp libavif
 brew install guetzli zopfli    # slow-but-best compressors (optional)
 ```
+
+## Sibling: txop
+
+For *text* and generally-compressible files, reach for [txop](Txop). `imop` handles raster images (JPEG/PNG/WebP/AVIF); `txop` produces `.gz`/`.br`/`.zst` variants for everything else compressible. Same scaffolding (options.bash, batch + parallel + dry-run), different codecs.
