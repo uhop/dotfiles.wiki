@@ -33,6 +33,9 @@ Commands can be omitted &mdash; `imop` infers the operation from arguments (file
 | `--best` | Use slow-but-best compressor (`guetzli`/`zopflipng`) |
 | `--to EXT` | Target format for batch conversion |
 | `--suffix TAG` | Append tag to output names |
+| `--no-suffix-on-top` | In `batch --to`, replace the source extension instead of appending |
+| `--include-variants` | Don't skip pre-generated `.webp`/`.avif` siblings in batch |
+| `--min-ratio PCT` | Drop output unless at least `PCT`% smaller; `0` = unconditional (default: 0) |
 | `-j, --jobs N` | Parallel jobs for batch (default: 1, 0 = nproc) |
 | `-n, --dry-run` | Show commands without running |
 
@@ -57,6 +60,29 @@ Supported formats: **JPEG**, **PNG**, **WebP**, **AVIF**.
 brew install jpegoptim mozjpeg oxipng pngquant webp libavif
 brew install guetzli zopfli    # slow-but-best compressors (optional)
 ```
+
+## Batch output naming
+
+In `batch --to <ext>`, output files default to **suffix-on-top** &mdash; the source extension is preserved and the target is appended:
+
+```
+photo.jpg  →  photo.jpg.webp
+icon.png   →  icon.png.avif
+```
+
+This matches the `cxop` family (`name.html.br`) and the lambda variant probe (`name + '.webp'`). Pass `--no-suffix-on-top` to revert to extension-replace (`photo.webp`).
+
+## Skipping pre-generated variants
+
+In `batch`, `imop` skips files that look like the output of a prior batch pass &mdash; `.webp`/`.avif` files whose `.jpg`/`.jpeg`/`.png` source exists alongside, in either naming form (`foo.jpg.webp` next to `foo.jpg`, or `foo.webp` next to `foo.jpg`). Re-encoding a `.webp` as a `.webp` source typically grows it; skipping them avoids that whole class of regression.
+
+Pass `--include-variants` to process them anyway.
+
+## In-place rollback
+
+When optimizing in place, `imop` always snapshots the source before re-encoding and rolls back if the result grew the file &mdash; even at the default `--min-ratio 0`. This makes `imop optimize` safe to run on directories that mix already-optimized and unoptimized images: bigger results never overwrite the original.
+
+`--min-ratio N` (`N > 0`) keeps the source unless the result is at least `N`% smaller, both in-place and for separate-output. For separate-output (`convert` or `optimize <in> <out>`), `--min-ratio 0` keeps the output regardless of size &mdash; the source is unaffected, so there's no destructive risk to guard against.
 
 ## Sibling: cxop
 
