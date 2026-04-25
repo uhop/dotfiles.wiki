@@ -164,6 +164,10 @@ Optimize and convert images for the web. Automatically selects the best availabl
 
 Pre-compress files into `.gz`/`.br`/`.zst` siblings for HTTP `Accept-Encoding` content negotiation. Negative-list file selection with a size-check safety net; decompression pairs with [arx](Arx). See **[cxop](Cxop)** for full documentation, codec tools, and deploy-pipeline integration.
 
+### cdn-inv
+
+CloudFront invalidation CLI. Thin bash wrapper over `aws cloudfront` &mdash; `cdn-inv list`, `cdn-inv find <domain>` (alias → distribution ID), `cdn-inv invalidate <domain> [paths...]` with built-in completion-wait. Profile via `AWS_PROFILE=X cdn-inv ...`. See **[cdn-inv](Cdn-inv)** for full usage and deploy-chain integration.
+
 ### arx
 
 View and extract archives of various types. Handles compression and archive formats automatically. See **[arx](Arx)** for full documentation and supported formats.
