@@ -29,6 +29,7 @@ Profile selection follows the AWS CLI convention &mdash; invoke as `AWS_PROFILE=
 |---|---|
 | `--output FMT` | `list` output format: `table` (default) or `tsv` |
 | `--no-wait` | `invalidate`: return as soon as the invalidation is created, don't block on completion |
+| `-n, --dry-run` | `invalidate`: resolve the distribution and print the would-be AWS calls without creating an invalidation. Useful for verifying the resolved distribution and path list before firing a real invalidation. |
 
 ## How alias resolution works
 
