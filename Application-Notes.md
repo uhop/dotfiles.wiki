@@ -201,6 +201,14 @@ One of popular choices of mutiplatform GUI editors is `LyX`.
 
 This system does not install TeX by default.
 
+On Debian/Ubuntu, installing `texmaker` or `texlive-full` pulls in
+`asymptote`, which has `Depends: imagemagick` (hard, not Suggests). The
+chezmoi-managed brew migration installs ImageMagick 7 under
+`/home/linuxbrew/.linuxbrew/bin/`; on TeX-enabled hosts, apt's
+ImageMagick stays installed as `asymptote`'s library backend and brew's
+`magick`/`convert` win on PATH via `brew shellenv`. The two coexist
+without conflict.
+
 ## flatpak
 
 Flatpak has an annoying issue with permissions. Everything works locally, but when run remotely
