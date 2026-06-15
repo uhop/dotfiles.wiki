@@ -56,7 +56,6 @@ See [Setting Up a New Machine &sect; After setup: what's running](Setting-Up-a-N
 | **pyenv** | Python version manager |
 | **bun** | JavaScript runtime |
 | **doas** | Completion for `doas` command |
-| **xc** | Task runner completion |
 | **zoxide** | `z` command (`cd` replacement) via `zoxide init bash` |
 | **broot** | File manager launcher `br` |
 | **fzf** | Fuzzy finder — sets up keybindings and custom completions (see below) |
