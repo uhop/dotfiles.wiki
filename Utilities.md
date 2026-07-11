@@ -168,6 +168,10 @@ Pre-compress files into `.gz`/`.br`/`.zst` siblings for HTTP `Accept-Encoding` c
 
 CloudFront invalidation CLI. Thin bash wrapper over `aws cloudfront` &mdash; `cdn-inv list`, `cdn-inv find <domain>` (alias → distribution ID), `cdn-inv invalidate <domain> [paths...]` with built-in completion-wait. Profile via `AWS_PROFILE=X cdn-inv ...`. See **[cdn-inv](Cdn-inv)** for full usage and deploy-chain integration.
 
+### ghmeta
+
+Sync `package.json` metadata with the GitHub repo: `description` ↔ About, `keywords` ↔ topics. `ghmeta` pushes (default; whole-set topic replace with normalization), `ghmeta pull` copies GitHub → `package.json`; `-n` previews either direction. See **[ghmeta](Ghmeta)** for full usage and topic normalization rules.
+
 ### arx
 
 View and extract archives of various types. Handles compression and archive formats automatically. See **[arx](Arx)** for full documentation and supported formats.
