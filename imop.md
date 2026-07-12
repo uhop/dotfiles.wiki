@@ -34,14 +34,14 @@ Commands can be omitted &mdash; `imop` infers the operation from arguments (file
 | `--to EXT` | Target format for batch conversion |
 | `--suffix TAG` | Append tag to output names |
 | `--no-suffix-on-top` | In `batch --to`, replace the source extension instead of appending |
-| `--include-variants` | Don't skip pre-generated `.webp`/`.avif` siblings in batch |
+| `--include-variants` | Don't skip pre-generated `.webp`/`.avif`/`.jxl` siblings in batch |
 | `--min-ratio PCT` | Drop output unless at least `PCT`% smaller; `0` = unconditional (default: 0) |
 | `-j, --jobs N` | Parallel jobs for batch (default: 1, 0 = nproc) |
 | `-n, --dry-run` | Show commands without running |
 
 ## Supported formats and tools
 
-Supported formats: **JPEG**, **PNG**, **WebP**, **AVIF**.
+Supported formats: **JPEG**, **PNG**, **WebP**, **AVIF**, **JXL**.
 
 | Format | Mode | Tools (preference order) |
 |---|---|---|
@@ -53,11 +53,16 @@ Supported formats: **JPEG**, **PNG**, **WebP**, **AVIF**.
 | PNG | best | `zopflipng` (very slow) |
 | WebP | | `cwebp` |
 | AVIF | | `avifenc` |
+| JXL | | `cjxl` |
+
+### JPEG → JXL: lossless transcode by default
+
+Converting a JPEG source to JXL defaults to `cjxl`'s **bit-exact lossless transcode** &mdash; the JPEG's DCT coefficients are repacked, not re-encoded, typically ~20% smaller and byte-reversible with `djxl --jpeg_to_pixels=0`. `--quality` is not consulted on this path; pass `--lossy` to opt into a real re-encode at the requested quality. Non-JPEG sources encode lossily at `--quality` (or losslessly with `--lossless`), like WebP/AVIF.
 
 ### Installing tools
 
 ```bash
-brew install jpegoptim mozjpeg oxipng pngquant webp libavif
+brew install jpegoptim mozjpeg oxipng pngquant webp libavif jpeg-xl
 brew install guetzli zopfli    # slow-but-best compressors (optional)
 ```
 
@@ -68,13 +73,14 @@ In `batch --to <ext>`, output files default to **suffix-on-top** &mdash; the sou
 ```
 photo.jpg  →  photo.jpg.webp
 icon.png   →  icon.png.avif
+scan.jpg   →  scan.jpg.jxl
 ```
 
 This matches the `cxop` family (`name.html.br`) and the lambda variant probe (`name + '.webp'`). Pass `--no-suffix-on-top` to revert to extension-replace (`photo.webp`).
 
 ## Skipping pre-generated variants
 
-In `batch`, `imop` skips files that look like the output of a prior batch pass &mdash; `.webp`/`.avif` files whose `.jpg`/`.jpeg`/`.png` source exists alongside, in either naming form (`foo.jpg.webp` next to `foo.jpg`, or `foo.webp` next to `foo.jpg`). Re-encoding a `.webp` as a `.webp` source typically grows it; skipping them avoids that whole class of regression.
+In `batch`, `imop` skips files that look like the output of a prior batch pass &mdash; `.webp`/`.avif`/`.jxl` files whose `.jpg`/`.jpeg`/`.png` source exists alongside, in either naming form (`foo.jpg.webp` next to `foo.jpg`, or `foo.webp` next to `foo.jpg`). Re-encoding a `.webp` as a `.webp` source typically grows it; skipping them avoids that whole class of regression.
 
 Pass `--include-variants` to process them anyway.
 
@@ -86,4 +92,4 @@ When optimizing in place, `imop` always snapshots the source before re-encoding 
 
 ## Sibling: cxop
 
-For general compression (`.gz`/`.br`/`.zst` sibling variants for HTTP content negotiation), reach for [cxop](cxop). `imop` handles raster images (JPEG/PNG/WebP/AVIF); `cxop` produces generic compression siblings for anything else worth compressing. Same scaffolding (options.bash, batch + parallel + dry-run), different codecs.
+For general compression (`.gz`/`.br`/`.zst` sibling variants for HTTP content negotiation), reach for [cxop](cxop). `imop` handles raster images (JPEG/PNG/WebP/AVIF/JXL); `cxop` produces generic compression siblings for anything else worth compressing. Same scaffolding (options.bash, batch + parallel + dry-run), different codecs.
