@@ -1,8 +1,8 @@
 # cxop
 
-Pre-compress files into sibling variants for HTTP content negotiation. For every eligible source, `cxop` writes `.gz`, `.br`, and `.zst` next to it, so the CDN / edge Lambda / `nginx gzip_static` / etc. can pick the encoding the client advertised in `Accept-Encoding`. The name is **c**ompress-**xop**, following [`imop`](Imop)'s shape (batch producer with options.bash scaffolding).
+Pre-compress files into sibling variants for HTTP content negotiation. For every eligible source, `cxop` writes `.gz`, `.br`, and `.zst` next to it, so the CDN / edge Lambda / `nginx gzip_static` / etc. can pick the encoding the client advertised in `Accept-Encoding`. The name is **c**ompress-**xop**, following [`imop`](imop)'s shape (batch producer with options.bash scaffolding).
 
-**Decompression pairs with [arx](Arx)** &mdash; `arx file.html.br` handles the reverse.
+**Decompression pairs with [arx](arx)** &mdash; `arx file.html.br` handles the reverse.
 
 ## Usage
 
@@ -143,7 +143,7 @@ aws s3 sync public/ s3://<bucket>/ --delete
 
 ## Pairing with arx
 
-`cxop` is compression-only. To undo a variant, use [arx](Arx):
+`cxop` is compression-only. To undo a variant, use [arx](arx):
 
 ```bash
 arx file.html.br        # decompress to file.html

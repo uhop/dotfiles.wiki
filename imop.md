@@ -86,4 +86,4 @@ When optimizing in place, `imop` always snapshots the source before re-encoding 
 
 ## Sibling: cxop
 
-For general compression (`.gz`/`.br`/`.zst` sibling variants for HTTP content negotiation), reach for [cxop](Cxop). `imop` handles raster images (JPEG/PNG/WebP/AVIF); `cxop` produces generic compression siblings for anything else worth compressing. Same scaffolding (options.bash, batch + parallel + dry-run), different codecs.
+For general compression (`.gz`/`.br`/`.zst` sibling variants for HTTP content negotiation), reach for [cxop](cxop). `imop` handles raster images (JPEG/PNG/WebP/AVIF); `cxop` produces generic compression siblings for anything else worth compressing. Same scaffolding (options.bash, batch + parallel + dry-run), different codecs.

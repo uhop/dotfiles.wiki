@@ -1,6 +1,6 @@
 # Utilities
 
-Custom CLI utilities in `~/.local/bin/`. Bash utilities use [options.bash](https://github.com/uhop/options.bash) for option parsing and rich terminal output. Node.js utilities use [Bun](https://bun.sh/) as the runtime.
+Custom CLI utilities in `~/.local/bin/`. Bash utilities use [options.bash](https://github.com/uhop/options.bash) for option parsing and rich terminal output. JS utilities run on Node.js (22.7+, ESM auto-detect).
 
 ## Designed for <kbd>Tab</kbd>
 
@@ -132,11 +132,11 @@ ollama-sync [options]
 
 ### dcm
 
-Manage Docker Compose setups with automatic AppArmor recovery on Linux. See **[dcm](Dcm)** for full documentation.
+Manage Docker Compose setups with automatic AppArmor recovery on Linux. See **[dcm](dcm)** for full documentation.
 
 ### flatpak-install
 
-Install flatpak packages, dispatching between `--system` and `--user` scopes. Dedups across scopes, prefers system install when the managed polkit rule is in play (SSH-safe) or when passwordless sudo is available, falls back to user install for non-sudoers. See **[flatpak-install](Flatpak-Install)** for full documentation.
+Install flatpak packages, dispatching between `--system` and `--user` scopes. Dedups across scopes, prefers system install when the managed polkit rule is in play (SSH-safe) or when passwordless sudo is available, falls back to user install for non-sudoers. See **[flatpak-install](flatpak‐install)** for full documentation.
 
 ### clean-completions
 
@@ -152,37 +152,37 @@ clean-completions
 
 ### setup-periodic
 
-Set up periodic scheduled tasks using systemd timers (Linux) or launchd system daemons (macOS). See **[setup-periodic](Setup-Periodic)** for full documentation, schedule syntax, and notification wrappers.
+Set up periodic scheduled tasks using systemd timers (Linux) or launchd system daemons (macOS). See **[setup-periodic](setup‐periodic)** for full documentation, schedule syntax, and notification wrappers.
 
 ## File operations
 
 ### imop
 
-Optimize and convert images for the web. Automatically selects the best available tool for each format with fallback chains. See **[imop](Imop)** for full documentation, supported formats, and tool preference chains.
+Optimize and convert images for the web. Automatically selects the best available tool for each format with fallback chains. See **[imop](imop)** for full documentation, supported formats, and tool preference chains.
 
 ### cxop
 
-Pre-compress files into `.gz`/`.br`/`.zst` siblings for HTTP `Accept-Encoding` content negotiation. Negative-list file selection with a size-check safety net; decompression pairs with [arx](Arx). See **[cxop](Cxop)** for full documentation, codec tools, and deploy-pipeline integration.
+Pre-compress files into `.gz`/`.br`/`.zst` siblings for HTTP `Accept-Encoding` content negotiation. Negative-list file selection with a size-check safety net; decompression pairs with [arx](arx). See **[cxop](cxop)** for full documentation, codec tools, and deploy-pipeline integration.
 
 ### cdn-inv
 
-CloudFront invalidation CLI. Thin bash wrapper over `aws cloudfront` &mdash; `cdn-inv list`, `cdn-inv find <domain>` (alias → distribution ID), `cdn-inv invalidate <domain> [paths...]` with built-in completion-wait. Profile via `AWS_PROFILE=X cdn-inv ...`. See **[cdn-inv](Cdn-inv)** for full usage and deploy-chain integration.
+CloudFront invalidation CLI. Thin bash wrapper over `aws cloudfront` &mdash; `cdn-inv list`, `cdn-inv find <domain>` (alias → distribution ID), `cdn-inv invalidate <domain> [paths...]` with built-in completion-wait. Profile via `AWS_PROFILE=X cdn-inv ...`. See **[cdn-inv](cdn‐inv)** for full usage and deploy-chain integration.
 
 ### ghmeta
 
-Sync `package.json` metadata with the GitHub repo: `description` ↔ About, `keywords` ↔ topics. `ghmeta` pushes (default; whole-set topic replace with normalization), `ghmeta pull` copies GitHub → `package.json`; `-n` previews either direction. See **[ghmeta](Ghmeta)** for full usage and topic normalization rules.
+Sync `package.json` metadata with the GitHub repo: `description` ↔ About, `keywords` ↔ topics. `ghmeta` pushes (default; whole-set topic replace with normalization), `ghmeta pull` copies GitHub → `package.json`; `-n` previews either direction. See **[ghmeta](ghmeta)** for full usage and topic normalization rules.
 
 ### arx
 
-View and extract archives of various types. Handles compression and archive formats automatically. See **[arx](Arx)** for full documentation and supported formats.
+View and extract archives of various types. Handles compression and archive formats automatically. See **[arx](arx)** for full documentation and supported formats.
 
 ### jot
 
-Encrypted notes editor using AWS S3 as storage. Files are decoded by extension. See **[jot](Jot)** for full documentation, environment variables, and supported codecs.
+Encrypted notes editor using AWS S3 as storage. Files are decoded by extension. See **[jot](jot)** for full documentation, environment variables, and supported codecs.
 
 ### jot-bundle / jot-deploy
 
-Manifest-driven helpers for collecting a defined set of system files and reinstalling them on another machine via `jot`. `jot-bundle` gathers and uploads; `jot-deploy` is dry-run by default with `--apply` to install. See [Jot &sect; Bundle helpers](Jot#bundle-helpers).
+Manifest-driven helpers for collecting a defined set of system files and reinstalling them on another machine via `jot`. `jot-bundle` gathers and uploads; `jot-deploy` is dry-run by default with `--apply` to install. See [Jot &sect; Bundle helpers](jot#bundle-helpers).
 
 ## Directory operations
 

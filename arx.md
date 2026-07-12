@@ -67,4 +67,4 @@ If no arguments are provided, `arx` shows help. If only an archive argument is p
 
 ## Sibling: cxop
 
-For the inverse direction — producing `.gz`/`.br`/`.zst` sibling variants from arbitrary sources for HTTP `Accept-Encoding` content negotiation — see [cxop](Cxop). `arx` does decomposition (list + extract); `cxop` does composition (produce variants). Together they cover both directions of single-file compression.
+For the inverse direction — producing `.gz`/`.br`/`.zst` sibling variants from arbitrary sources for HTTP `Accept-Encoding` content negotiation — see [cxop](cxop). `arx` does decomposition (list + extract); `cxop` does composition (produce variants). Together they cover both directions of single-file compression.

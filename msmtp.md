@@ -1,8 +1,8 @@
 # Msmtp
 
-[msmtp](https://marlam.de/msmtp/) is a lightweight SMTP client that drops in as a `sendmail` replacement. Periodic notification wrappers invoke `sendmail`, so msmtp is a prerequisite whenever you want email on failure or on non-empty reports — see [setup-periodic &sect; Notification wrappers](Setup-Periodic#notification-wrappers).
+[msmtp](https://marlam.de/msmtp/) is a lightweight SMTP client that drops in as a `sendmail` replacement. Periodic notification wrappers invoke `sendmail`, so msmtp is a prerequisite whenever you want email on failure or on non-empty reports — see [setup-periodic &sect; Notification wrappers](setup‐periodic#notification-wrappers).
 
-If `sendmail` is missing, [`setup-periodic`](Setup-Periodic) refuses to install a task and prints the platform-specific install command. If `~/.msmtprc` is missing, it warns but proceeds.
+If `sendmail` is missing, [`setup-periodic`](setup‐periodic) refuses to install a task and prints the platform-specific install command. If `~/.msmtprc` is missing, it warns but proceeds.
 
 ## Install
 
@@ -91,7 +91,7 @@ tail -n 20 ~/.msmtp.log
 
 ## Role in periodic notifications
 
-The wrappers invoked by [`setup-periodic`](Setup-Periodic) pipe a prepared message into `sendmail` and pass the recipient address from the `NOTIFY_EMAIL` environment variable (set by the systemd unit or launchd plist). Nothing is sent on a clean run; mail goes out only when:
+The wrappers invoked by [`setup-periodic`](setup‐periodic) pipe a prepared message into `sendmail` and pass the recipient address from the `NOTIFY_EMAIL` environment variable (set by the systemd unit or launchd plist). Nothing is sent on a clean run; mail goes out only when:
 
 - **`notify-playbash`** — the playbook exits non-zero **or** `playbash --report` emits non-empty output.
 - **`notify-on-failure`** — the wrapped command exits non-zero (captures and mails its stdout/stderr).
@@ -110,4 +110,4 @@ See [Workflows: maintenance &sect; Scheduled maintenance](Workflows-maintenance#
 | Wrapper ran but no mail arrived | Check the unit/plist has `NOTIFY_EMAIL` set (`systemctl cat <unit>` or the plist); check `~/.msmtp.log`; check the destination spam folder. |
 | `setup-periodic add` fails with "sendmail not found" | Install `msmtp-mta` (Debian) or the full `msmtp` package (others). |
 
-For structural context on the notification pipeline see [setup-periodic](Setup-Periodic).
+For structural context on the notification pipeline see [setup-periodic](setup‐periodic).

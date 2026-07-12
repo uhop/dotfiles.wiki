@@ -115,7 +115,7 @@ Alternatively, generate a separate key pair on each machine and add all public k
 
 ### Sensitive files (secrets, credentials)
 
-Files like `~/.env`, `~/.msmtprc`, and `~/.ssh/age.key` contain secrets that can't live in git. When machines can reach each other, `scp` or `playbash put` works. When they can't, use **[jot](Jot#sharing-sensitive-files-across-machines)** as a secure intermediary &mdash; files are encrypted and stored on S3.
+Files like `~/.env`, `~/.msmtprc`, and `~/.ssh/age.key` contain secrets that can't live in git. When machines can reach each other, `scp` or `playbash put` works. When they can't, use **[jot](jot#sharing-sensitive-files-across-machines)** as a secure intermediary &mdash; files are encrypted and stored on S3.
 
 Once the encryption key and AWS credentials (`~/.env`) are on the new machine, pull everything else with `jot get`:
 
@@ -123,7 +123,7 @@ Once the encryption key and AWS credentials (`~/.env`) are on the new machine, p
 jot get sys/msmtprc && mv msmtprc ~/.msmtprc && chmod 600 ~/.msmtprc
 ```
 
-See [Jot &mdash; Sharing sensitive files](Jot#sharing-sensitive-files-across-machines) for naming conventions and the full workflow.
+See [Jot &mdash; Sharing sensitive files](jot#sharing-sensitive-files-across-machines) for naming conventions and the full workflow.
 
 ## SSH server hardening
 
@@ -227,7 +227,7 @@ The script handles prerequisites, brew, and `chezmoi init --apply`. It will ask 
 
 ### Self-bootstrap (no SSH access to an operator)
 
-When the new machine can't reach an existing operator machine over SSH (different network, NAT, behind a firewall), use `--from-jot` directly on the new host. It pulls system files from S3 via [jot-deploy](Jot#jot-deploy--download-and-install) instead of copying them from the operator.
+When the new machine can't reach an existing operator machine over SSH (different network, NAT, behind a firewall), use `--from-jot` directly on the new host. It pulls system files from S3 via [jot-deploy](jot#jot-deploy--download-and-install) instead of copying them from the operator.
 
 ```bash
 # On the new machine (after ~/.env and ~/.ssh/age.key arrive out-of-band):
@@ -238,7 +238,7 @@ Pre-flight requires:
 - `~/.env` — AWS credentials (S3 access).
 - `~/.ssh/age.key` (or any of `~/.ssh/id_ed25519`, `~/.ssh/id_rsa`, `~/.ssh/id_ecdsa`) — decryption key for the bundle.
 
-These two files are the irreducible "chicken-and-egg" — they must arrive on the new machine via USB, a password manager, or `scp` from a reachable host before `--from-jot` can do anything. See [Jot &sect; Bootstrap sequence](Jot#bootstrap-sequence).
+These two files are the irreducible "chicken-and-egg" — they must arrive on the new machine via USB, a password manager, or `scp` from a reachable host before `--from-jot` can do anything. See [Jot &sect; Bootstrap sequence](jot#bootstrap-sequence).
 
 Once the script runs:
 1. Installs prerequisites + Homebrew.
@@ -281,7 +281,7 @@ A glance-able overview of what lands on a machine after `chezmoi init --apply` f
 | Service | Scope | Purpose | Source |
 |---|---|---|---|
 | `ssh-agent.service` + `.socket` | **user** (systemd) | Socket-activated `ssh-agent`; one per login, listens at `$XDG_RUNTIME_DIR/ssh-agent.socket`. Overrides any distro-shipped unit so systemd user env publishes the right `SSH_AUTH_SOCK`. See [Shell Environment &sect; SSH agent (Linux)](Shell-Environment#ssh-agent-linux). | `dot_config/systemd/user/ssh-agent.{service,socket}` |
-| `email-notify@.service` | user (systemd) | Template unit used by [periodic task](Setup-Periodic) notification wrappers — emails `journalctl` context on unit failure. Instantiated per failing unit, not always-on. | `dot_config/systemd/user/email-notify@.service` |
+| `email-notify@.service` | user (systemd) | Template unit used by [periodic task](setup‐periodic) notification wrappers — emails `journalctl` context on unit failure. Instantiated per failing unit, not always-on. | `dot_config/systemd/user/email-notify@.service` |
 | Periodic tasks you add | user (systemd) / launchd | `setup-periodic add ...` creates timers for daily/weekly maintenance (`playbash run @self daily --report` etc.). None installed by default — you opt in per host. See [Workflows: maintenance &sect; Scheduled maintenance](Workflows-maintenance#scheduled-maintenance). | created on demand |
 
 On **macOS** the systemd units are not deployed (`.chezmoiignore` excludes `.config/systemd` on non-Linux). `ssh-agent` is provided by the OS Keychain / launchd integration; see [SSH key setup](#ssh-key-setup) above.

@@ -56,9 +56,9 @@ setup-periodic add daily "4:00 mo-sa" "playbash run @self daily --report"
 setup-periodic add weekly "4:00 su" "playbash run @self weekly --report"
 ```
 
-`@self` resolves to the local hostname and runs the playbook locally (no SSH). `--report` produces a plain-text summary of actionable events &mdash; the notification wrapper emails it if anything needs attention. See [setup-periodic](Setup-Periodic) for the full schedule syntax.
+`@self` resolves to the local hostname and runs the playbook locally (no SSH). `--report` produces a plain-text summary of actionable events &mdash; the notification wrapper emails it if anything needs attention. See [setup-periodic](setup‐periodic) for the full schedule syntax.
 
-**Prerequisites:** `msmtp` must be installed and configured for email notifications. `setup-periodic` checks for `sendmail` and refuses to install a task if it's missing. See [Msmtp](Msmtp) for install, configuration, testing, and troubleshooting.
+**Prerequisites:** `msmtp` must be installed and configured for email notifications. `setup-periodic` checks for `sendmail` and refuses to install a task if it's missing. See [Msmtp](msmtp) for install, configuration, testing, and troubleshooting.
 
 ### Fleet-wide setup
 
