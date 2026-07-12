@@ -314,6 +314,8 @@ When running without a tty, the runner falls back to plain (non-rectangle, non-c
 
 By default, playbash detects interactive password prompts (sudo, doas, generic `Password:`) and kills the process — hosts that need a password show `needs sudo` in the summary. This is the right default for managed hosts where NOPASSWD sudoers rules are pre-configured.
 
+Since 3.6.0 the kill reaches the **remote** side too: on any stuck cancel (`needs sudo`, wrong password, `stuck (idle)`) the runner terminates the remote PTY wrapper over a fresh ssh channel, and the wrapper's signal handler kills its whole bash subtree — no more orphaned `sudo` waiting on the target, no manual `pkill -f playbash` afterward. Playbook steps are idempotent by contract, so after a stuck kill it is safe to re-run the playbook on that host as-is.
+
 For hosts that require a password, pass `--sudo`:
 
 ```bash
