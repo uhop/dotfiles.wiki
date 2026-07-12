@@ -99,7 +99,7 @@ cln [options]
 - `flatpak uninstall --unused`
 - `brew autoremove` + `brew cleanup --prune=all --scrub`
 - `docker system prune -a`
-- Node.js: updates major versions via `update-node-versions.js`, trims old minor versions via `trim-node-versions.js`
+- Node.js: updates major versions via [`update-node-versions`](#update-node-versions), trims old minor versions via [`trim-node-versions`](#trim-node-versions)
 
 ### update-dependencies
 
@@ -112,6 +112,16 @@ If `~/.local/share/libs/scripts` exists, pulls the latest changes. Otherwise, cl
 ```
 update-dependencies
 ```
+
+### update-node-versions
+
+Install the latest minor for every Node major that nvm has installed — `nvm install <major>` per major, oldest to newest. Runs nvm in-process (bash sources `nvm.sh` directly). `-n, --dry-run` previews the nvm calls.
+
+### trim-node-versions
+
+Keep the newest minor of every installed Node major and `nvm uninstall` the rest, switching away first when the current version is being removed. Runs nvm in-process, so the `nvm use` actually persists for the following uninstall — the failure mode the previous Node implementation hit on macOS (a Node script cannot switch away from, or prune, the Node version executing it). `-n, --dry-run` previews the nvm calls.
+
+Both tools were converted from JS to bash on 2026-07-11; the `~/.local/share/utils/` JS helpers (`comp.js`, `semver.js`, `nvm.js`) retired with them.
 
 ### ollama-sync
 
