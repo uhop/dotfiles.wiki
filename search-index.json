@@ -2612,10 +2612,18 @@
       "title": "imop",
       "heading": "Supported formats and tools",
       "anchor": "supported-formats-and-tools",
-      "text": "Supported formats: JPEG, PNG, WebP, AVIF, JXL. Format Mode Tools (preference order) --- --- --- JPEG lossless jpegoptim JPEG lossy mozjpeg (cjpeg) > jpegoptim JPEG best guetzli (very slow, quality ≥ 84) PNG lossless oxipng > optipng PNG lossy pngquant + oxipng > pngquant + optipng PNG best zopflipng (very slow) WebP cwebp AVIF avifenc JXL cjxl"
+      "text": "Supported formats: JPEG, PNG, WebP, AVIF, JXL. Format Mode Tools (preference order) --- --- --- JPEG lossless jpegoptim JPEG lossy mozjpeg (cjpeg) > jpegoptim JPEG best guetzli (very slow, quality ≥ 84) PNG lossless oxipng > optipng PNG lossy pngquant + oxipng > pngquant + optipng PNG best zopflipng (very slow) WebP lossless source cwebp -lossless WebP lossy source cwebp -q AVIF avifenc JXL cjxl"
     },
     {
       "id": 326,
+      "page": "imop",
+      "title": "imop",
+      "heading": "WebP: re-encoded the way it was encoded",
+      "anchor": "webp-re-encoded-the-way-it-was-encoded",
+      "text": "imop photo.webp asks webpinfo (installed with cwebp) whether the bitstream is lossy or lossless and re-encodes it the same way: a lossy file at --quality, a lossless file losslessly. Re-encoding a lossy WebP with -lossless is a format change that always grows the file, which is what happened before 1.4.0 and rolled back every time. --lossy and --lossless override the detection."
+    },
+    {
+      "id": 327,
       "page": "imop",
       "title": "imop",
       "heading": "JPEG → JXL: lossless transcode by default",
@@ -2623,7 +2631,7 @@
       "text": "Converting a JPEG source to JXL defaults to cjxl's bit-exact lossless transcode — the JPEG's DCT coefficients are repacked, not re-encoded, typically 20% smaller and byte-reversible with djxl --jpegtopixels=0. --quality is not consulted on this path; pass --lossy to opt into a real re-encode at the requested quality. Non-JPEG sources encode lossily at --quality (or losslessly with --lossless), like WebP/AVIF."
     },
     {
-      "id": 327,
+      "id": 328,
       "page": "imop",
       "title": "imop",
       "heading": "Sources the target encoder can't read",
@@ -2631,7 +2639,7 @@
       "text": "The encoders read JPEG and PNG. cwebp also reads WebP and cjxl reads JXL; neither reads the other's format, and avifenc reads nothing but JPEG, PNG, and Y4M. When the target encoder can't read the source, imop decodes it to a PNG beside the source first (photo.avif.tmp.png, removed afterwards): dwebp for WebP, djxl for JXL, and ImageMagick (magick) for AVIF, with avifdec as the fallback. That covers re-optimizing an AVIF in place and every cross-codec conversion (WebP to AVIF, AVIF to JXL, and so on). ImageMagick is preferred over avifdec for one reason: avifdec copies the AVIF's colour signalling into a PNG cICP chunk, avifenc's default transfer there is \"unspecified\", and cjxl 0.12 refuses such a PNG (Getting pixel data failed). Without ImageMagick, AVIF to JXL fails with that error and every other pair works. Re-encoding a lossy source this way is a generation loss, the same as re-optimizing a JPEG; the in-place rollback below still guards against growth."
     },
     {
-      "id": 328,
+      "id": 329,
       "page": "imop",
       "title": "imop",
       "heading": "Installing tools",
@@ -2639,7 +2647,7 @@
       "text": "brew install jpegoptim mozjpeg oxipng pngquant webp libavif jpeg-xl imagemagick brew install guetzli zopfli # slow-but-best compressors (optional)"
     },
     {
-      "id": 329,
+      "id": 330,
       "page": "imop",
       "title": "imop",
       "heading": "Batch output naming",
@@ -2647,7 +2655,7 @@
       "text": "In batch --to , output files default to suffix-on-top — the source extension is preserved and the target is appended: photo.jpg → photo.jpg.webp icon.png → icon.png.avif scan.jpg → scan.jpg.jxl This matches the cxop family (name.html.br) and the lambda variant probe (name + '.webp'). Pass --no-suffix-on-top to revert to extension-replace (photo.webp)."
     },
     {
-      "id": 330,
+      "id": 331,
       "page": "imop",
       "title": "imop",
       "heading": "Skipping pre-generated variants",
@@ -2655,7 +2663,7 @@
       "text": "In batch, imop skips files that look like the output of a prior batch pass — .webp/.avif/.jxl files whose .jpg/.jpeg/.png source exists alongside, in either naming form (foo.jpg.webp next to foo.jpg, or foo.webp next to foo.jpg). Re-encoding a .webp as a .webp source typically grows it; skipping them avoids that whole class of regression. Pass --include-variants to process them anyway."
     },
     {
-      "id": 331,
+      "id": 332,
       "page": "imop",
       "title": "imop",
       "heading": "In-place rollback",
@@ -2663,7 +2671,7 @@
       "text": "When optimizing in place, imop always snapshots the source before re-encoding and rolls back if the result grew the file — even at the default --min-ratio 0. This makes imop optimize safe to run on directories that mix already-optimized and unoptimized images: bigger results never overwrite the original. --min-ratio N (N > 0) keeps the source unless the result is at least N% smaller, both in-place and for separate-output. For separate-output (convert or optimize ), --min-ratio 0 keeps the output regardless of size — the source is unaffected, so there's no destructive risk to guard against."
     },
     {
-      "id": 332,
+      "id": 333,
       "page": "imop",
       "title": "imop",
       "heading": "Encoder failures",
@@ -2671,7 +2679,7 @@
       "text": "When an encoder or the decode step fails, imop restores an in-place source from its snapshot, removes a partial separate output, prints encoder failed, and exits non-zero; in batch the file counts as failed. Before 1.3.0 a failed encode was reported as 0% saved with exit 0."
     },
     {
-      "id": 333,
+      "id": 334,
       "page": "imop",
       "title": "imop",
       "heading": "Sibling: cxop",
@@ -2679,7 +2687,7 @@
       "text": "For general compression (.gz/.br/.zst sibling variants for HTTP content negotiation), reach for cxop. imop handles raster images (JPEG/PNG/WebP/AVIF/JXL); cxop produces generic compression siblings for anything else worth compressing. Same scaffolding (options.bash, batch + parallel + dry-run), different codecs."
     },
     {
-      "id": 334,
+      "id": 335,
       "page": "jot",
       "title": "jot",
       "heading": "jot",
@@ -2687,7 +2695,7 @@
       "text": "Encrypted notes editor using AWS S3 as storage. Files are decoded by extension — for example, notes.md.gz.age is decrypted by age, decompressed by gzip, edited, then re-encoded and uploaded."
     },
     {
-      "id": 335,
+      "id": 336,
       "page": "jot",
       "title": "jot",
       "heading": "Usage",
@@ -2695,7 +2703,7 @@
       "text": "jot # List files (default) jot notes # Edit file (prefix match) jot edit notes.md.gz.age # Edit file jot list [prefix] # List files jot get notes # Download to current directory jot put local.md remote.md # Upload file jot delete notes.md.gz.age # Delete file jot rename old.md new.md # Rename file If no arguments are provided, jot lists available files. If only one argument is provided, jot edits that file. Commands edit, get, and rename treat their 1st argument as a prefix unless --exact is specified."
     },
     {
-      "id": 336,
+      "id": 337,
       "page": "jot",
       "title": "jot",
       "heading": "Commands",
@@ -2703,7 +2711,7 @@
       "text": "Command Description Arguments --- --- --- edit, e Edit file filename list, l List available files [prefix] get, g Download to current directory filename put, p Upload local file fromname toname delete, del, rm, d Delete file filename rename, mv, r Rename file fromname toname"
     },
     {
-      "id": 337,
+      "id": 338,
       "page": "jot",
       "title": "jot",
       "heading": "Options",
@@ -2711,7 +2719,7 @@
       "text": "Option Description --- --- -x, --exact Exact file name match (no prefix search) -y, --yes Create new file without confirmation -n, --no Don't create new file -a, --as Codec chain to apply on put (e.g. gz.age); tar auto-prepended for directories -f, --for Encrypt to named recipients (comma-separated); see Multi-recipient encryption -v, --version Show version -h, --help Show help"
     },
     {
-      "id": 338,
+      "id": 339,
       "page": "jot",
       "title": "jot",
       "heading": "Environment variables",
@@ -2719,7 +2727,7 @@
       "text": "Variable Default Description --- --- --- JOTAWSS3BUCKET (required) AWS S3 bucket name JOTAGEKEY /.ssh/age.key Age encryption key JOTSSHPUB auto-detected SSH public key (fallback for encryption) — first of /.ssh/{ided25519,idrsa,idecdsa}.pub JOTSSHPRV auto-detected SSH private key (fallback for decryption) — first of /.ssh/{ided25519,idrsa,idecdsa} JOTRECIPIENTSDIR /.config/jot/recipients Directory of named recipient public-key files ( .pub); used by -f/--for VISUAL Editor for notes (checked first) EDITOR nano Editor for notes (fallback)"
     },
     {
-      "id": 339,
+      "id": 340,
       "page": "jot",
       "title": "jot",
       "heading": "Supported codecs",
@@ -2727,7 +2735,7 @@
       "text": "Extension Description --- --- .age Age encrypted file .br Brotli compressed file .bz2 Bzip2 compressed file .gz Gzip compressed file .tar Tar archive (encode tars a directory; decode extracts to a directory) .xz XZ compressed file .zst Zstandard compressed file"
     },
     {
-      "id": 340,
+      "id": 341,
       "page": "jot",
       "title": "jot",
       "heading": "Naming convention: long-form .tar.gz, not .tgz",
@@ -2735,7 +2743,7 @@
       "text": "jot composes codec chains left-to-right by dot-separated extension (tar.gz.age = tar, then gzip, then age-encrypt). Always write compressed tarballs as .tar.gz / .tar.bz2 / .tar.xz, never as the shortcuts .tgz / .tbz2 / .txz. The reason is that the shortcuts don't survive composition. .tar.gz.age is unambiguously \"tar, then gzip, then age\"; .tgz.age would have to be either \"tgz (one fused codec) then age\" or \"tar+gz then age\" — jot's parser picks one, but the written name no longer documents the actual pipeline. Long-form is lossless whenever a third codec gets appended, which is the common case (.age and sometimes .zst on top of a tarball). arx stays lenient on input and accepts both .tar.gz and .tgz when extracting third-party archives — that's a one-off read concern, not a composition concern. In jot output, stay in the long form."
     },
     {
-      "id": 341,
+      "id": 342,
       "page": "jot",
       "title": "jot",
       "heading": "Sharing sensitive files across machines",
@@ -2743,7 +2751,7 @@
       "text": "Sensitive per-machine files (/.env, /.msmtprc, /.ssh/age.key, API tokens, SSL certificates) can't live in git or chezmoi. When machines can't reach each other directly (different networks, NAT, cloud instances), jot serves as a secure intermediary — files are encrypted at rest on S3 and in transit over HTTPS."
     },
     {
-      "id": 342,
+      "id": 343,
       "page": "jot",
       "title": "jot",
       "heading": "Naming convention",
@@ -2751,7 +2759,7 @@
       "text": "Use a sys/ prefix to separate shared system files from personal notes: sys/env.gz.age # /.env sys/msmtprc.gz.age # /.msmtprc sys/age-key.age # /.ssh/age.key (tiny, no compression needed) sys/ssh-config-d.tar.age # /.ssh/config.d/ bundled as a tarball jot list sys/ shows only system files."
     },
     {
-      "id": 343,
+      "id": 344,
       "page": "jot",
       "title": "jot",
       "heading": "Uploading",
@@ -2759,7 +2767,7 @@
       "text": "jot put /.msmtprc sys/msmtprc.gz.age The extension chain drives encoding: .gz.age means gzip then age-encrypt."
     },
     {
-      "id": 344,
+      "id": 345,
       "page": "jot",
       "title": "jot",
       "heading": "Downloading",
@@ -2767,7 +2775,7 @@
       "text": "jot get sys/msmtprc mv msmtprc /.msmtprc chmod 600 /.msmtprc Jot does not preserve Unix permissions — S3 has no concept of file modes. Set permissions explicitly after download. File Permissions --- --- /.env 600 /.msmtprc 600 /.ssh/age.key 600 /.ssh/config.d/ 644 (directory 700)"
     },
     {
-      "id": 345,
+      "id": 346,
       "page": "jot",
       "title": "jot",
       "heading": "Updating a shared file",
@@ -2775,7 +2783,7 @@
       "text": "jot edit sys/env # download, edit in $EDITOR, re-upload jot put /.env sys/env.gz.age -y # overwrite without confirmation"
     },
     {
-      "id": 346,
+      "id": 347,
       "page": "jot",
       "title": "jot",
       "heading": "Directories",
@@ -2783,7 +2791,7 @@
       "text": "Jot supports directories via the .tar codec. When the local path on put is a directory, jot tars it as the first encoding step. There are two ways to drive this: Spell the chain in the asset name: jot put /.ssh/config.d sys/ssh-config-d.tar.gz.age Use --as / -a to specify the codec chain: jot put /.ssh/config.d sys/ssh-config-d -a gz.age # → sys/ssh-config-d.tar.gz.age jot put /.env sys/env -a gz.age # → sys/env.gz.age For directories, tar is auto-prepended to the chain if not already at the front. The chain value is parsed leniently — gz.age, .gz.age, ..gz..age. all produce the same chain. If you put a directory without --as and the asset name doesn't include .tar, jot warns and appends .tar to the asset name so the data and the name stay in sync. Download — prefix matching controls how far the codec chain is unwound: Command Result --- --- jot get sys/ssh-config-d directory ssh-config-d/ (full decode + extract) jot get sys/ssh-config-d.tar file ssh-config-d.tar (no extract) jot get sys/ssh-config-d.tar.gz file ssh-config-d.tar.gz (decrypt only) jot edit refuses to operate on a directory archive — there's no meaningful editor experience for a tarball. Use get / put for directories."
     },
     {
-      "id": 347,
+      "id": 348,
       "page": "jot",
       "title": "jot",
       "heading": "Encryption keys",
@@ -2791,7 +2799,7 @@
       "text": "Jot encrypts with the first key it finds: /.ssh/age.key, then the first SSH key present among /.ssh/ided25519.pub, /.ssh/idrsa.pub, /.ssh/idecdsa.pub (fallback). Override explicitly with JOTSSHPUB / JOTSSHPRV. All machines that need to decrypt a file must share the same key. See Setting Up a New Machine — Distributing keys for key distribution."
     },
     {
-      "id": 348,
+      "id": 349,
       "page": "jot",
       "title": "jot",
       "heading": "Multi-recipient encryption",
@@ -2799,7 +2807,7 @@
       "text": "By default jot encrypts to a single key — fine when every machine that needs to decrypt shares the same /.ssh/age.key (the recommended setup). When you need to share a file with someone whose key you don't share — a coworker, a temporary client machine, a group with mixed identities — use -f / --for to encrypt to a named set of recipients: jot put /certs/ sys/certs -a gz.age -f bob,jim jot put /.env sys/env -a gz.age -f team Each name in the comma-separated list maps to a public-key file: $JOTRECIPIENTSDIR/ .pub # default: /.config/jot/recipients/ The file contains one or more age public keys (one per line — age-keygen -y extracts a public key from a private key file, or paste a recipient's age1... string directly). A \"team\" file with multiple keys lets a single name address a group. Decryption is unchanged: any holder of one of the recipient private keys can jot get and decrypt without flags. The -i argument to age falls through JOTAGEKEY then JOTSSHPRV as before. When -f is set, the default age/SSH key path is not used for encryption — only the named recipients are. If you also want to keep your own access, include yourself in the recipients list (-f me,bob,jim with a me.pub containing your own age public key). The recipients directory is a good fit for chezmoi — public keys aren't secrets, so a chezmoi-managed /.config/jot/recipients/ ensures all machines automatically know all named recipients."
     },
     {
-      "id": 349,
+      "id": 350,
       "page": "jot",
       "title": "jot",
       "heading": "Bootstrap sequence",
@@ -2807,7 +2815,7 @@
       "text": "A brand-new machine has no keys and no AWS credentials. The first secrets must arrive out-of-band — via scp, playbash put, USB, or a password manager. Once /.env (AWS creds) and the encryption key are in place, jot get unlocks everything else: out-of-band → /.env + age.key → jot get sys/msmtprc → jot get sys/... → done"
     },
     {
-      "id": 350,
+      "id": 351,
       "page": "jot",
       "title": "jot",
       "heading": "Bundle helpers",
@@ -2815,7 +2823,7 @@
       "text": "For collecting a defined set of system files (per-host or per-role) and reinstalling them on another machine, two companion tools wrap jot with a manifest-driven workflow."
     },
     {
-      "id": 351,
+      "id": 352,
       "page": "jot",
       "title": "jot",
       "heading": "Manifest",
@@ -2823,7 +2831,7 @@
       "text": "The manifest is a plain text file describing which files to bundle, their target permissions, and (optionally) ownership. Default location: /.local/share/jot/sys-files.manifest. An example is shipped at /.local/share/jot/sys-files.manifest.example. path mode [owner:group] .env 600 .msmtprc 600 .ssh/age.key 600 .ssh/config.d/ 700 /etc/ssl/local.pem 644 root:root Path without leading / → $HOME-relative (e.g. .env → /.env). Path with leading / → absolute, used as-is. Trailing / → directory (recursively bundled and installed). Blank lines and # comments are ignored. owner:group triggers sudo for read (collect) or write (deploy). The manifest contains no secrets — just paths and metadata — so it's a good candidate for chezmoi management."
     },
     {
-      "id": 352,
+      "id": 353,
       "page": "jot",
       "title": "jot",
       "heading": "jot-bundle — collect and upload",
@@ -2831,7 +2839,7 @@
       "text": "jot-bundle sys/myhost # default manifest jot-bundle sys/myhost -m custom.list # custom manifest jot-bundle sys/myhost -f bob,jim # encrypt to named recipients Reads the manifest, stages each existing file under a two-tier home/ + root/ layout, embeds the manifest as .jot-manifest, and calls jot put -a tar.gz.age. Files missing on the local machine are warned and skipped; the embedded manifest still lists them, so the deploy side can report them."
     },
     {
-      "id": 353,
+      "id": 354,
       "page": "jot",
       "title": "jot",
       "heading": "jot-deploy — download and install",
@@ -2839,7 +2847,7 @@
       "text": "jot-deploy defaults to report mode (dry-run): it downloads the bundle, walks the embedded manifest, and shows what would change. --apply actually writes. jot-deploy sys/myhost # report only — safe to run anytime jot-deploy sys/myhost --apply # install differing files (prompts on overwrite) jot-deploy sys/myhost --apply -y # install without overwrite prompts Per-entry behavior: Status Meaning --- --- would install / installed File missing on target, present in bundle would overwrite / overwrote File on target differs from bundle (prompts unless -y) unchanged Content matches; nothing to do skipped User answered n to the overwrite prompt missing in bundle Manifest lists the entry but jot-bundle didn't find it on collect For files / dirs whose owner column doesn't match the running user, both helpers escalate via sudo — installing /etc/ssl/local.pem will prompt for sudo unless the user has passwordless sudo."
     },
     {
-      "id": 354,
+      "id": 355,
       "page": "jot",
       "title": "jot",
       "heading": "Bootstrap workflow",
@@ -2847,7 +2855,7 @@
       "text": "On the operator machine: jot-bundle sys/laptop # gather everything in the manifest, upload as sys/laptop.tar.gz.age On the new machine (after /.env + age key arrived out-of-band): jot-deploy sys/laptop # see what's about to change jot-deploy sys/laptop --apply # install The new machine doesn't need its own copy of the manifest — it's embedded in the bundle. bootstrap-dotfiles --from-jot wraps this for the SSH-less bootstrap path: prerequisites + brew + chezmoi init --apply + jot-deploy, all in one local script."
     },
     {
-      "id": 355,
+      "id": 356,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Msmtp",
@@ -2855,7 +2863,7 @@
       "text": "msmtp is a lightweight SMTP client that drops in as a sendmail replacement. Periodic notification wrappers invoke sendmail, so msmtp is a prerequisite whenever you want email on failure or on non-empty reports — see setup-periodic § Notification wrappers. If sendmail is missing, setup-periodic refuses to install a task and prints the platform-specific install command. If /.msmtprc is missing, it warns but proceeds."
     },
     {
-      "id": 356,
+      "id": 357,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Install",
@@ -2863,7 +2871,7 @@
       "text": "Platform Command --- --- Debian/Ubuntu sudo apt install msmtp msmtp-mta Fedora/RHEL sudo dnf install msmtp macOS brew install msmtp msmtp-mta (Debian only) installs the sendmail symlink — pointer to /usr/bin/msmtp — so wrappers that call sendmail work unchanged. On other platforms the package includes it. Verify: command -v sendmail # should print /usr/sbin/sendmail or similar sendmail -V 2>&1 | head -1"
     },
     {
-      "id": 357,
+      "id": 358,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Configure",
@@ -2871,7 +2879,7 @@
       "text": "Configuration lives in /.msmtprc, which must be mode 0600 or msmtp will refuse to read it (the password line is plaintext unless you use a password command). Per the no-secrets-in-repo rule, /.msmtprc is user-owned and not tracked by chezmoi. Copy it to new machines deliberately (e.g., with playbash put /.msmtprc host:, or the planned jot bundle flow)."
     },
     {
-      "id": 358,
+      "id": 359,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Example: Gmail with an app password",
@@ -2879,7 +2887,7 @@
       "text": "/.msmtprc defaults auth on tls on tlstrustfile /etc/ssl/certs/ca-certificates.crt logfile /.msmtp.log account gmail host smtp.gmail.com port 587 from you@gmail.com user you@gmail.com password --- # Gmail app password, not account password account default : gmail Create a Gmail app password (requires 2FA enabled on the account). Then: chmod 600 /.msmtprc On macOS the TLS trust store path differs — use tlstrustfile /etc/ssl/cert.pem or install and point at the Homebrew ca-certificates bundle."
     },
     {
-      "id": 359,
+      "id": 360,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Example: password from a keychain",
@@ -2887,7 +2895,7 @@
       "text": "To keep the plaintext password out of the file: account gmail ... passwordeval secret-tool lookup service msmtp user you@gmail.com # Linux, libsecret or: passwordeval security find-generic-password -s msmtp -a you@gmail.com -w # macOS Store the secret once via your keychain tool of choice."
     },
     {
-      "id": 360,
+      "id": 361,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Test",
@@ -2895,7 +2903,7 @@
       "text": "Quick end-to-end check (sends a real message): printf 'Subject: msmtp test from %s\\n\\nHello from %s.\\n' \"$(hostname)\" \"$(hostname)\" \\ sendmail you@example.com Server check only (no send): msmtp --serverinfo --tls --tls-certcheck=off --host=smtp.gmail.com --port=587 If a send fails, inspect the log: tail -n 20 /.msmtp.log"
     },
     {
-      "id": 361,
+      "id": 362,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Role in periodic notifications",
@@ -2903,7 +2911,7 @@
       "text": "The wrappers invoked by setup-periodic pipe a prepared message into sendmail and pass the recipient address from the NOTIFYEMAIL environment variable (set by the systemd unit or launchd plist). Nothing is sent on a clean run; mail goes out only when: notify-playbash — the playbook exits non-zero or playbash --report emits non-empty output. notify-on-failure — the wrapped command exits non-zero (captures and mails its stdout/stderr). notify-systemd-failure — a unit failed; the wrapper pulls journalctl context and mails it. See Workflows: maintenance § Scheduled maintenance for the end-to-end setup path."
     },
     {
-      "id": 362,
+      "id": 363,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Troubleshoot",
@@ -2911,7 +2919,7 @@
       "text": "Symptom Cause / fix --- --- msmtp: account default not found No /.msmtprc, or no account default : line. msmtp: the file must have no more than user read/write permissions chmod 600 /.msmtprc. authentication failed on Gmail Use an app password, not the account password. Confirm 2FA is on. tlstrustfile errors on macOS Point at /etc/ssl/cert.pem or $(brew --prefix)/etc/ca-certificates/cert.pem. Wrapper ran but no mail arrived Check the unit/plist has NOTIFYEMAIL set (systemctl cat or the plist); check /.msmtp.log; check the destination spam folder. setup-periodic add fails with \"sendmail not found\" Install msmtp-mta (Debian) or the full msmtp package (others). For structural context on the notification pipeline see setup-periodic."
     },
     {
-      "id": 363,
+      "id": 364,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "setup-periodic",
@@ -2919,7 +2927,7 @@
       "text": "Set up periodic scheduled tasks using systemd timers (Linux) or launchd system daemons (macOS). Creates the scheduler config, enables the timer, and checks for msmtp as a prerequisite — see Msmtp for install and configuration."
     },
     {
-      "id": 364,
+      "id": 365,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Usage",
@@ -2927,7 +2935,7 @@
       "text": "setup-periodic add daily \"4:00\" \"playbash run @self daily --report\" setup-periodic add weekly \"4:00 su\" \"playbash run @self weekly --report\" setup-periodic list setup-periodic remove daily"
     },
     {
-      "id": 365,
+      "id": 366,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Schedule format",
@@ -2935,7 +2943,7 @@
       "text": "Schedule is specified as [ ]: Component Syntax Examples --- --- --- when (time of day) HH:MM 4:00, 23:30 when (interval) Nh (hours), Nm (minutes) 4h, 15m days (range) mo-fr mo-fr, sa-su, sa-mo (wrap-around) days (list) mo,we,fr tu,th, mo,we,fr days (day of month) 1,15 1, 1,15 Day names: mo tu we th fr sa su (3-char aliases like mon, tue also accepted)."
     },
     {
-      "id": 366,
+      "id": 367,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Examples",
@@ -2943,7 +2951,7 @@
       "text": "setup-periodic add maint \"4:00 mo-sa\" \"playbash run @self daily --report\" setup-periodic add weekly \"4:00 su\" \"playbash run @self weekly --report\" setup-periodic add backup 4h \"/path/to/backup\" setup-periodic add health 15m \"health-check\" setup-periodic add report \"6:00 1,15\" \"generate-report\""
     },
     {
-      "id": 367,
+      "id": 368,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Commands",
@@ -2951,7 +2959,7 @@
       "text": "Command Description --- --- add (alias a) Create a periodic task list (alias ls) List active periodic tasks remove (alias rm) Remove a periodic task"
     },
     {
-      "id": 368,
+      "id": 369,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Options",
@@ -2959,7 +2967,7 @@
       "text": "Option Description --- --- --email ADDRESS Notification email address (with add) -v, --version Show version -h, --help Show help"
     },
     {
-      "id": 369,
+      "id": 370,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Notification wrappers",

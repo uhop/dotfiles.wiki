@@ -51,9 +51,14 @@ Supported formats: **JPEG**, **PNG**, **WebP**, **AVIF**, **JXL**.
 | PNG | lossless | `oxipng` > `optipng` |
 | PNG | lossy | `pngquant` + `oxipng` > `pngquant` + `optipng` |
 | PNG | best | `zopflipng` (very slow) |
-| WebP | | `cwebp` |
+| WebP | lossless source | `cwebp -lossless` |
+| WebP | lossy source | `cwebp -q` |
 | AVIF | | `avifenc` |
 | JXL | | `cjxl` |
+
+### WebP: re-encoded the way it was encoded
+
+`imop photo.webp` asks `webpinfo` (installed with `cwebp`) whether the bitstream is lossy or lossless and re-encodes it the same way: a lossy file at `--quality`, a lossless file losslessly. Re-encoding a lossy WebP with `-lossless` is a format change that always grows the file, which is what happened before 1.4.0 and rolled back every time. `--lossy` and `--lossless` override the detection.
 
 ### JPEG → JXL: lossless transcode by default
 
