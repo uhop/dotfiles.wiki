@@ -8,13 +8,13 @@ Pick in this order. Stop at the first match.
 
 1. **Is the task dev / shell / code?** → Use the already-set-up stack: Zed (SSH-remote), Windsurf (fallback), Claude Code over SSH, tmux. Thin local footprint, all the cost on the remote. Don't reach for anything else.
 2. **Need to run one or a few GUI apps remotely?** → **`wp <host> <app>`** (a `waypipe --no-gpu ssh` wrapper shipped in `dot_bash_aliases`). **Works out of the box on every Linux host in the fleet — no per-host setup, no credentials, no keyring, no firewall rule, no GRD configuration.** Just needs the `waypipe` binary on both ends (installed by default via our apt/dnf lines on all Linux hosts) and passwordless SSH (already set up). ~100–200 MB local per app window. This is the fleet-wide baseline; reach for it first. Works for browser, file manager, text editor, terminal, anything up through moderate GPU use.
-3. **Need a full remote desktop (not just one app)?** → `xfreerdp3` (client) + `gnome-remote-desktop` (server on GNOME hosts). ~50 MB local regardless of remote complexity — strictly cheaper than waypipe for seeing many apps at once, but requires per-host setup on the server (credentials, TLS cert, possibly a keyring unlock). Worth it only when #2 is ergonomically wrong for the workload (many windows, window-manager-level interaction, seeing the full desktop). See [Server setup](#server-setup-gnome-hosts-that-accept-rdp) below — note the Ubuntu 25.10 / GRD 48 handover bug.
+3. **Need a full remote desktop (not just one app)?** → `xfreerdp3` (client) + `gnome-remote-desktop` (server on GNOME hosts). ~50 MB local regardless of remote complexity — strictly cheaper than waypipe for seeing many apps at once, but requires per-host setup on the server (credentials, TLS cert, possibly a keyring unlock). Worth it only when #2 is ergonomically wrong for the workload (many windows, window-manager-level interaction, seeing the full desktop). See [Server setup](#server-setup-gnome-hosts-that-accept-rdp) below.
 4. **Latency-critical (video scrubbing, high-refresh scrolling) and RDP isn't cutting it?** → Sunshine (server) + Moonlight (client). ~80 MB client with hardware H.264/H.265 decode. Heavier server setup; use only if #3 falls short.
 5. **Session needs to survive SSH drops / attach-detach across devices?** → `xpra`. Niche; covered as a footnote below.
 
 Skip: `xrdp` (GRD does the job on every GNOME host we have when GRD works), `VNC` (RDP is strictly better), Guacamole in a browser (browser is the fat part on a low-RAM client).
 
-**The practical upshot:** `wp` covers the common case with zero per-host state. Full-desktop RDP is the upgrade path when per-app forwarding isn't enough. Today on Ubuntu 25.10 the full-desktop path has a known bug (see below), so `wp` is doing the heavy lifting fleet-wide — and that's fine.
+**The practical upshot:** `wp` covers the common case with zero per-host state. Full-desktop RDP is the upgrade path when per-app forwarding isn't enough. On Ubuntu 25.10 the full-desktop path had a known bug (see below), so `wp` did the heavy lifting fleet-wide for a while; Ubuntu 26.04 with GRD 50 fixed it, and `wp` is still the right first move for one app.
 
 ## Installed today by chezmoi
 
@@ -109,7 +109,9 @@ The GRD username is GRD-specific — doesn't have to match any Unix account. The
 
 Non-GNOME hosts (KDE, XFCE, ...) fall through — the automation gates on `.detect.desktop == "gnome"`. KDE's equivalent is `krdp` (Plasma 6.1+); xrdp covers non-GNOME Linux. Not automated today; manual setup, or file a follow-up.
 
-### Known issue on Ubuntu 25.10 / GRD 48 — handover crashes, fall back to user mode
+### Resolved on Ubuntu 26.04: the 25.10 / GRD 48 handover crash
+
+**Resolved.** Verified 2026-09-16: with `gnome-remote-desktop 50.2-0ubuntu0.1` on Ubuntu 26.04.1, an `xfreerdp3 /v:mini /cert:tofu` login (credentials at the prompt) reaches the desktop through the system-mode handover, and `journalctl -b | grep -i libei-connection` on the host is empty. The chezmoi automation needed no change. The rest of this section stays for any host still on 25.10.
 
 `gnome-remote-desktop 48.0-4ubuntu0.2` on Ubuntu 25.10 has an assertion failure in the remote-login handover path. After the system daemon accepts auth and tries to hand the client off to a fresh GDM session, the per-session daemon crashes with:
 
@@ -141,7 +143,7 @@ Symptom from the client: blank black RDP window for ~10 seconds, then `Connectio
 
 Downside: needs a live user session; no handover to a fresh session. Upside: avoids the libei crash entirely, keyring-unlock side effect included. Good fit for trusted home / LAN hosts where someone's logged in anyway.
 
-Track the upstream bug; when a fixed `gnome-remote-desktop` lands in Ubuntu updates, the system-mode automation in the chezmoi script will resume working without changes (it's idempotent).
+That is what happened: the fixed `gnome-remote-desktop` arrived with Ubuntu 26.04, and the system-mode automation in the chezmoi script resumed working without changes (it's idempotent).
 
 ## Per-app alternative — `waypipe`
 
