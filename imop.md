@@ -59,10 +59,18 @@ Supported formats: **JPEG**, **PNG**, **WebP**, **AVIF**, **JXL**.
 
 Converting a JPEG source to JXL defaults to `cjxl`'s **bit-exact lossless transcode** &mdash; the JPEG's DCT coefficients are repacked, not re-encoded, typically ~20% smaller and byte-reversible with `djxl --jpeg_to_pixels=0`. `--quality` is not consulted on this path; pass `--lossy` to opt into a real re-encode at the requested quality. Non-JPEG sources encode lossily at `--quality` (or losslessly with `--lossless`), like WebP/AVIF.
 
+### Sources the target encoder can't read
+
+The encoders read JPEG and PNG. `cwebp` also reads WebP and `cjxl` reads JXL; neither reads the other's format, and `avifenc` reads nothing but JPEG, PNG, and Y4M. When the target encoder can't read the source, `imop` decodes it to a PNG beside the source first (`photo.avif.tmp.png`, removed afterwards): `dwebp` for WebP, `djxl` for JXL, and ImageMagick (`magick`) for AVIF, with `avifdec` as the fallback. That covers re-optimizing an AVIF in place and every cross-codec conversion (WebP to AVIF, AVIF to JXL, and so on).
+
+ImageMagick is preferred over `avifdec` for one reason: `avifdec` copies the AVIF's colour signalling into a PNG `cICP` chunk, `avifenc`'s default transfer there is "unspecified", and `cjxl` 0.12 refuses such a PNG (`Getting pixel data failed`). Without ImageMagick, AVIF to JXL fails with that error and every other pair works.
+
+Re-encoding a lossy source this way is a generation loss, the same as re-optimizing a JPEG; the in-place rollback below still guards against growth.
+
 ### Installing tools
 
 ```bash
-brew install jpegoptim mozjpeg oxipng pngquant webp libavif jpeg-xl
+brew install jpegoptim mozjpeg oxipng pngquant webp libavif jpeg-xl imagemagick
 brew install guetzli zopfli    # slow-but-best compressors (optional)
 ```
 
@@ -89,6 +97,10 @@ Pass `--include-variants` to process them anyway.
 When optimizing in place, `imop` always snapshots the source before re-encoding and rolls back if the result grew the file &mdash; even at the default `--min-ratio 0`. This makes `imop optimize` safe to run on directories that mix already-optimized and unoptimized images: bigger results never overwrite the original.
 
 `--min-ratio N` (`N > 0`) keeps the source unless the result is at least `N`% smaller, both in-place and for separate-output. For separate-output (`convert` or `optimize <in> <out>`), `--min-ratio 0` keeps the output regardless of size &mdash; the source is unaffected, so there's no destructive risk to guard against.
+
+## Encoder failures
+
+When an encoder or the decode step fails, `imop` restores an in-place source from its snapshot, removes a partial separate output, prints `encoder failed`, and exits non-zero; in `batch` the file counts as failed. Before 1.3.0 a failed encode was reported as `0% saved` with exit 0.
 
 ## Sibling: cxop
 
