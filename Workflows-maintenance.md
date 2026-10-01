@@ -37,6 +37,7 @@ Docker Compose setups live under `~/servers/`. Each subdirectory contains a `com
 | `dcm ~/servers` | Sweep all stacks under `~/servers/`: refresh what is running, start nothing (see [dcm](dcm#sweeps)). |
 | `dcm status ~/servers` | Show status of all stacks. |
 | `dcm down` | Bring down the current stack; sweeps leave it down. |
+| `dcm up ~/servers` | Start every stack under `~/servers/`, the inverse of `dcm down ~/servers`; a stack with `.dcm-skip` stays out. |
 | `dcm prune` | Prune unused Docker images globally. |
 | `dcms` | Shortcut for `dcm ~/servers`. Used by `playbash-daily` and `playbash-weekly`. |
 | `lzd` | Open lazydocker for interactive container management. |

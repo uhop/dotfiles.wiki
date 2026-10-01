@@ -1,6 +1,6 @@
 # dcm
 
-Manage Docker Compose setups. Handles pulling, updating, stopping, and restarting services with automatic AppArmor recovery on Linux. After pulling, reports which images changed and shows a compact service status summary. A sweep over a parent directory refreshes what is running and starts nothing (see [Sweeps](#sweeps)).
+Manage Docker Compose setups. Handles pulling, updating, stopping, and restarting services with automatic AppArmor recovery on Linux. After pulling, reports which images changed and shows a compact service status summary. A sweep over a parent directory refreshes what is running and starts nothing, and `dcm up` over a parent directory starts every stack (see [Sweeps](#sweeps)).
 
 Requires `docker` and `jq`.
 
@@ -13,13 +13,15 @@ dcm ~/servers                # Sweep: refresh what runs, start nothing
 dcm status ~/servers         # Status for all setups under ~/servers
 dcm prune                    # Prune unused Docker images globally
 dcm down                     # Bring down current setup
+dcm up ~/servers             # Start every stack, .dcm-skip ones excepted
 ```
 
 ## Commands
 
 | Command | Description |
 |---|---|
-| `update`, `up`, `u` | Pull images, recreate changed containers (default) |
+| `update`, `u` | Pull images, recreate changed containers (default) |
+| `up` | Pull images and start every service of every stack, stopped and downed ones included; over a parent directory, a stack with `.dcm-skip` is skipped |
 | `down`, `d` | Compose down (stop and remove) |
 | `stop` | Compose stop (pause without removing) |
 | `start` | Compose start (resume stopped services) |
@@ -101,7 +103,7 @@ When `dcm` scans a parent directory (`dcm ~/servers`, `dcms`, and the `daily` / 
 
 - Services that are running, restarting, or crashed are pulled and recreated by name (`docker compose up -d --no-deps <services>`). A service you stopped inside a running stack stays stopped while its siblings update. A running service behind a Compose profile is updated too, because naming it activates its profile.
 - A stack with nothing running is skipped, with the reason: `not deployed` when it has no containers (after `dcm down`, or never started), or `stopped, Exited (0) 3 days ago` when every container is stopped.
-- A stack with a `.dcm-skip` file in its directory is skipped whatever its state. Touch the file to freeze a stack against sweeps and remove it to let sweeps back in.
+- A stack with a `.dcm-skip` file in its directory is skipped whatever its state. Touch the file to freeze a stack against sweeps and `dcm up` over a parent directory, and remove it to let them back in.
 
 ```bash
 touch ~/servers/stuff/.dcm-skip   # sweeps skip it; dcm in the directory still works
@@ -109,6 +111,13 @@ rm ~/servers/stuff/.dcm-skip      # back in the sweep
 ```
 
 An explicit target (`dcm` inside the stack directory, or `dcm update ~/servers/monitor`) starts everything, as before. That is how a stopped or downed stack comes back and how a new stack gets its first start. The explicit form ignores `.dcm-skip` and prints a note that the flag is present.
+
+`dcm up` is the inverse of `dcm down`. Over a parent directory it updates every stack as an explicit target, so stopped and downed stacks start too. A stack with `.dcm-skip` is skipped, which is the way to keep a stack down across `dcm up ~/servers`; `dcm up` inside its directory still starts it.
+
+```bash
+dcm down ~/servers   # every stack down, flagged ones included
+dcm up ~/servers     # every stack up again, flagged ones excepted
+```
 
 A stack with a `daily.sh` or `weekly.sh` runs its script even when nothing is running; only `.dcm-skip` skips it.
 
