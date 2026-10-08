@@ -113,13 +113,15 @@ Lives at `~/.config/playbash/inventory.json` (chezmoi-managed if you want it sha
   "croc":      "croc.lan",
   "mini":      { "address": "mini.lan", "user": "eugene" },
   "nuke":      "nuke.lan",
+  "pc":        { "address": "pc", "managed": false },
   "linux":     ["croc", "mini", "nuke"],
   "databases": ["nuke"]
 }
 ```
 
 - **String** — host shorthand. Equivalent to `{"address": "<string>"}`.
-- **Object with `address`** — host with extra attributes. Anything beyond `address` (`user`, `port`, …) is informational; ssh-side overrides should live in `~/.ssh/config`.
+- **Object with `address`** — host with extra attributes. Anything beyond `address` and `managed` (`user`, `port`, …) is informational; ssh-side overrides should live in `~/.ssh/config`.
+- **Object with `"managed": false`** — a host playbash never touches, such as the ssh alias of a cloud host. It is not part of `all`, a group that names it is an error, and every command that names it refuses before connecting. `playbash hosts` lists it under `not managed by playbash:`, tab completion leaves it out, and `doctor` counts it. A non-boolean `managed` is an error; `"managed": true` is the same as leaving it out.
 - **Array of strings** — group. Members are host names. Groups don't recurse.
 
 The implicit **`all`** group expands to every host entry (alphabetically), excluding groups. Self-exclusion is the default; pass `--self` to include the local host.
@@ -135,6 +137,8 @@ Inventory membership is the managed signal. Hosts in the inventory are **managed
 Tab completion and `playbash hosts` know about literal `Host` entries from `~/.ssh/config` (and any `Include`'d files), in addition to inventory. So if you have `Host work-vpn` in your ssh config but no inventory entry for it, tab-completing `playbash exec wo<TAB>` will offer `work-vpn`. The dispatcher already passed unknown names verbatim to ssh at runtime — this just makes them discoverable.
 
 `playbash hosts` shows ssh-only entries under a separate dim-headed `ssh aliases (not in inventory):` section, suppressed when empty. **They are not part of `all`** — `all` and group expansion remain inventory-only, by design, so a stray `Host friend-server` in your ssh config can never get caught up in a fan-out run.
+
+An ssh alias that playbash must not reach even when named, such as a host another system manages, gets an inventory entry with `"managed": false`: it leaves the suggestions, and every command refuses it.
 
 ### Offline host detection
 
