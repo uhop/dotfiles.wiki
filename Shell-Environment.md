@@ -88,7 +88,7 @@ When fzf is available, custom completions are registered:
 
 | Completion type | Commands |
 |---|---|
-| **Directory** | `z`, `tree`, `ltr`, `zl` |
+| **Directory** | `z`, `tree`, `ltr`, `zl`, `zpush`, `zp` |
 | **Path** | `cp`, `mv`, `rm`, `cat`, `l`, `ls`, `ll`, `la`, `lla`, `l.`, `mic`, `micro`, `gimme`, `rcp`, `rmv`, `rup`, `rsy` |
 | **Host** | `ping`, `prettyping`, `sftp`, `ssht`, `mosh`, `mosht` |
 
@@ -188,6 +188,12 @@ If `doas` is installed and configured (`/etc/doas.conf` exists), `sudo` is alias
 **`zl [dir]`** — `z` into a directory and list it.
 
 **`mkz`** / **`mkcd`** — create directory and `z` into it.
+
+**`zpush`** / **`zp`** — `pushd` that matches a keyword the way `z` does: `zp proj` pushes the directory `z proj` would go to. `pushd`'s own arguments (`-n`, `+N`, `-N`, `-`) and an existing directory go to `pushd` as they are, so `zp +2` rotates the stack and `zp -n proj` adds `proj` without going there.
+
+**`zpop`** — `popd`.
+
+**`zdirs`** — the directory stack in `fzf`, numbered as `dirs -v` numbers it. Esc closes it; Enter goes to the picked directory by rotating it to the top (`pushd +N`), so nothing is dropped. With any option or argument it is plain `dirs`.
 
 ### File safety nets
 
