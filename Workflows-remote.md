@@ -46,5 +46,5 @@ Playbash relies on two SSH features configured by this project:
 
 Other considerations:
 
-- **Vanilla hosts** (not in the inventory) get playbooks auto-pushed to `~/.cache/playbash-staging/`. They still need passwordless SSH access.
+- **Vanilla hosts** (in the inventory but outside `all`) get playbooks auto-pushed to `~/.cache/playbash-staging/`. They still need passwordless SSH access, and `python3` for `run`, `push`, and `exec`. A host the inventory does not list is refused.
 - **Passwordless privilege escalation on remotes.** Remote hosts need passwordless sudo (or doas) for maintenance commands (`upd`, `cln`, etc.). `chezmoi init --apply` configures this automatically by writing `/etc/sudoers.d/chezmoi` with NOPASSWD rules tailored to the platform (apt on Debian/Ubuntu, dnf on RHEL/Fedora, softwareupdate on macOS). If `doas` is installed and `/etc/doas.conf` exists, both sudoers and doas rules coexist — the doas alias handles interactive shells while sudoers covers cron and non-interactive contexts. Hosts where neither is in place will trigger playbash's sudo-detection kill.

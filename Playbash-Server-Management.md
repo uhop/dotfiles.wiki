@@ -8,13 +8,14 @@ Replaces the previous Ansible-based maintenance stack. Built as a single-file No
 
 ```bash
 playbash list                           # show available playbooks
-playbash hosts                          # show inventory entries (marks self)
+playbash hosts                          # show the fleet, other hosts, and groups (marks self)
 playbash run croc daily                 # one host
 playbash run croc,mini,nuke daily       # comma-separated list
 playbash run linux daily                # group from inventory
-playbash run all daily                  # implicit `all` group, skips self
-playbash run all daily --self           # include self (runs locally, not via ssh)
-playbash run @self daily                # local run (@self implies --self)
+playbash run all daily                  # the fleet (`all` group), skips self
+playbash run all,-host2 daily           # the fleet without host2
+playbash run all,@self daily            # the fleet and this machine (runs locally, not via ssh)
+playbash run @self daily                # local run
 playbash run @self daily --report       # local run + plain-text report on stdout
 playbash exec all -- uname -a           # one-shot command on every host
 playbash push nuke ./setup.sh           # upload and run a custom script
@@ -24,18 +25,18 @@ playbash get all /etc/hostname /tmp/hostname-{host}.txt  # fetch per-host
 
 ## Commands
 
-All commands follow `playbash <cmd> <targets> <rest>` — targets always come first.
+All commands follow `playbash <cmd> <targets> <rest>` — targets always come first. Targets are a comma-separated list of hosts and groups from the [inventory](#inventory), `-name` removals, and `@self`.
 
 | Command | Purpose |
 |---|---|
-| `playbash run <targets> <playbook>` | run a named playbook (managed path for inventory hosts, auto-push for bare ssh aliases) |
+| `playbash run <targets> <playbook>` | run a named playbook (managed path for hosts in `all`, auto-push for other inventory hosts) |
 | `playbash push <targets> <script-path>` | upload a local script and run it — like `put` + execute |
 | `playbash debug <targets> <playbook>` | same as `run` with `-n 0` (raw passthrough) and verbose summary (info events shown) |
 | `playbash exec <targets> [--] <command...>` | one-shot command through the same wrapper / fan-out pipeline, no playbook |
 | `playbash put <targets> <local-path> [<remote-path>]` | upload a file or directory to targets |
 | `playbash get <targets> <remote-path> [<local-path>]` | download a file or directory from targets |
 | `playbash list` | list playbooks installed in `~/.local/bin/playbash-*` |
-| `playbash hosts` | list inventory entries with `(self)` markers |
+| `playbash hosts` | list the fleet, the hosts outside `all`, and the groups, with `(self)` markers |
 | `playbash log [host] [command]` | view a per-run log (most recent for that host/command; a path containing `/` is read directly) |
 | `playbash log [host] [command] --stats` | show log file counts and sizes (per-host or per-command) |
 | `playbash log [host] [command] --prune AGE` | delete logs older than AGE; dry-run by default, `--apply` to execute |
@@ -47,7 +48,6 @@ All commands follow `playbash <cmd> <targets> <rest>` — targets always come fi
 |---|---|
 | `-n, --lines N` | live output rectangle height (default 5 for run/push/debug; 0 for exec) |
 | `-p, --parallel N` | max concurrent hosts in fan-out (default 0 = unlimited) |
-| `--self` | allow running on the local host (refused by default) |
 | `--sudo` | prompt for a password and inject it when sudo/doas asks (see [Sudo support](#sudo-support)) |
 | `--report` | write a plain-text summary of actionable events to stdout (run/push only) |
 | `-N, --no-precheck` | skip the ssh connectivity pre-flight check |
@@ -106,39 +106,50 @@ reports/disk/
 
 ## Inventory
 
-Lives at `~/.config/playbash/inventory.json` (chezmoi-managed if you want it shared, identical on every host). Plain JSON, three value shapes:
+Lives at `~/.config/playbash/inventory.json`. It names everything playbash may reach: a name the inventory does not list is refused before anything connects, so a server you only `ssh` to needs no marking to stay out.
+
+The file stays out of the dotfiles repository, which is public: an inventory maps your internal network. Each machine keeps its own copy, and you copy a change to the others yourself:
+
+```bash
+playbash put all ~/.config/playbash/inventory.json ~/.config/playbash/inventory.json
+```
 
 ```json
 {
-  "croc":      "croc.lan",
-  "mini":      { "address": "mini.lan", "user": "eugene" },
-  "nuke":      "nuke.lan",
-  "pc":        { "address": "pc", "managed": false },
-  "linux":     ["croc", "mini", "nuke"],
-  "databases": ["nuke"]
+  "linux": ["host1", "host2", "host3"],
+  "mac":   ["host4"],
+  "all":   ["linux", "mac"],
+  "web":   ["web1", "web2"],
+  "web1":  { "address": "10.0.0.5", "user": "deploy" }
 }
 ```
 
-- **String** — host shorthand. Equivalent to `{"address": "<string>"}`.
-- **Object with `address`** — host with extra attributes. Anything beyond `address` and `managed` (`user`, `port`, …) is informational; ssh-side overrides should live in `~/.ssh/config`.
-- **Object with `"managed": false`** — a host playbash never touches, such as the ssh alias of a cloud host. It is not part of `all`, a group that names it is an error, and every command that names it refuses before connecting. `playbash hosts` lists it under `not managed by playbash:`, tab completion leaves it out, and `doctor` counts it. A non-boolean `managed` is an error; `"managed": true` is the same as leaving it out.
-- **Array of strings** — group. Members are host names. Groups don't recurse.
+- **Array of strings**: a group. A member names a group, a host, or, after `-`, a host or a group to remove. A member that names no group is a host whose address is its name.
+- **String**: a host's address, needed only when it differs from the name: `"web2": "web2.example.com"`.
+- **Object with `address`**: the same, with extra attributes. Anything beyond `address` (`user`, `port`, …) is informational; ssh-side overrides belong in `~/.ssh/config`. A `managed` key is an error since playbash 3.7.0: delete the entry.
 
-The implicit **`all`** group expands to every host entry (alphabetically), excluding groups. Self-exclusion is the default; pass `--self` to include the local host.
+A host or group name can't be empty, hold a comma, or start with `-` or `@`.
 
-The special target **`@self`** resolves to the local hostname and implies `--self`. It's the standard form for scheduled local runs (`playbash run @self daily --report`). Works in mixed target lists too: `playbash run @self,host2 daily`.
+### The `all` group is the fleet
 
-### Managed vs vanilla hosts
+`all` is an ordinary group, and the inventory must define it whenever it names a host. A fan-out over `all` reaches its hosts and nothing else, and those hosts are **managed**: `run` expects the playbooks pre-deployed at `~/.local/bin/playbash-*` by chezmoi (zero staging overhead).
 
-Inventory membership is the managed signal. Hosts in the inventory are **managed** — `run` expects playbooks to be pre-deployed at `~/.local/bin/playbash-*` via chezmoi (zero staging overhead). Hosts **not** in the inventory (bare ssh aliases) are automatically pushed: the runner uploads the playbook, helper library, and PTY wrapper to `~/.cache/playbash-staging/` on the remote, with a notice (`· host not in inventory — pushing playbook`). `push` always uploads regardless of inventory membership.
+A host outside `all` is reachable only when you name it or one of its groups. `run` pushes the playbook, helper library, and PTY wrapper to `~/.cache/playbash-staging/` there, with a notice (`· web1 not in all — pushing playbook`), so `exec`, `run`, and `push` need `python3` on such a host, while `put` and `get` need only ssh. `push` always uploads, in or out of `all`. Groups outside `all` suit servers playbash does not maintain: copy files to them with `put`, read files with `get`, and fan commands out with `exec`.
 
-### SSH-config aliases as suggestions
+Keep the fleet's hosts in OS groups and build `all` from them, so a host added without an OS group stays out of the fleet. Written the other way round, with the hosts in `all` and `"linux": ["all", "-mac"]`, a new Mac forgotten in `mac` would land in `linux`.
 
-Tab completion and `playbash hosts` know about literal `Host` entries from `~/.ssh/config` (and any `Include`'d files), in addition to inventory. So if you have `Host work-vpn` in your ssh config but no inventory entry for it, tab-completing `playbash exec wo<TAB>` will offer `work-vpn`. The dispatcher already passed unknown names verbatim to ssh at runtime — this just makes them discoverable.
+### Group arithmetic
 
-`playbash hosts` shows ssh-only entries under a separate dim-headed `ssh aliases (not in inventory):` section, suppressed when empty. **They are not part of `all`** — `all` and group expansion remain inventory-only, by design, so a stray `Host friend-server` in your ssh config can never get caught up in a fan-out run.
+- A group's hosts are its additions, in order and without duplicates, minus its removals. A removal applies wherever it stands: `["-host2", "all"]` is the same as `["all", "-host2"]`.
+- A group may name any group, anywhere in the file. A cycle is an error that names it.
+- Removing a name that is neither a host nor a group is an error, so a typo can't leave a host in.
+- Target lists on the command line follow the same rules: `playbash run all,-host2 daily`. Start the list with an addition, since a leading `-host2` reads as an option.
 
-An ssh alias that playbash must not reach even when named, such as a host another system manages, gets an inventory entry with `"managed": false`: it leaves the suggestions, and every command refuses it.
+Tab completion offers `@self`, the groups, and the inventory's hosts, and completes a removal after a `-`. Until 3.7.0 any `~/.ssh/config` alias was a target and a completion candidate, and a `"managed": false` entry kept one out by hand.
+
+### `@self`
+
+The special target **`@self`** is the local machine, under its hostname. It runs **locally as a child process** (no ssh) and is the standard form for scheduled local runs (`playbash run @self daily --report`). It works in mixed lists too: `playbash run @self,mini daily`, `playbash run all,@self daily`. Any other name for the local machine is skipped (see [Self detection](#self-detection)). `@self` belongs to the command line: a group can't name it.
 
 ### Offline host detection
 
@@ -176,14 +187,15 @@ After the run, per-host summaries print in input order. Cross-host events with t
 
 By IP. The runner enumerates `os.networkInterfaces()` plus loopback ranges, then `dns.lookup`s each target. If the resolved IP is on a local interface, the target is self.
 
-- A single self target is **refused** with a hint to either pass `--self` or run the bare script directly (`playbash-daily`).
-- A multi-target list with self in it silently drops self (with a one-line `· skipping self (...)` notice) unless `--self` is passed.
-- With `--self`, self runs **locally as a child process** (no ssh), reusing the same sidecar/summary pipeline.
+- A target that is self is dropped from the list with a one-line `· skipping self (...); add @self to include` notice, unless the list names `@self`.
+- A list of nothing but self is **refused** with the same hint; running the bare script directly (`playbash-daily`) works too.
+- With `@self`, self runs **locally as a child process** (no ssh), reusing the same sidecar/summary pipeline. Its address is `localhost`, so it runs locally even when DNS can't place the machine.
+- The `--self` flag is gone since 3.7.0, and passing it fails with a pointer to `@self`.
 
 Two known blind spots, both deferred fixes:
 
 - VPN false positive (a VPN interface IP is treated as self).
-- `~/.ssh/config` Host alias false negative (an alias that resolves only at ssh time is invisible to `dns.lookup`).
+- `~/.ssh/config` Host alias false negative (an alias that resolves only at ssh time is invisible to `dns.lookup`). `@self` runs the local machine locally anyway.
 
 ## Reporting model
 
@@ -258,13 +270,13 @@ What it checks:
 - Effective `ControlMaster auto`, `ControlPersist`, `ControlPath` (queried via `ssh -G` so `Host *` and `Match` blocks apply).
 - A private key exists in `~/.ssh` (`id_ed25519`, `id_rsa`, `id_ecdsa`, or `id_dsa`).
 - `ssh-agent` has at least one identity loaded (best-effort — macOS keychain may bypass this and that's fine).
-- Inventory file is present and valid JSON.
+- Inventory file is present and valid, reported as hosts in `all`, other hosts, and groups.
 - Local playbooks at `~/.local/bin/playbash-*` are executable.
 - `~/.local/libs/playbash.sh` and `~/.local/libs/playbash-wrap.py` are deployed.
-- `python3` is on `PATH` (needed for `--self` runs).
+- `python3` is on `PATH` (needed for `@self` runs).
 - Run logs: file count and total size under `~/.cache/playbash/runs/`.
 
-**Hosts** (per inventory entry, in parallel):
+**Hosts** (per host in `all`, in parallel; hosts outside the fleet aren't playbash's to keep healthy):
 
 - Connectivity probe via `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> true`. Failures are classified (`auth`, `timeout`, `refused`, `unknown host`, `host key`, …) and each gets a tailored remediation hint.
 - Short-name hosts (no `.` or `:` in the address) get a warning if there's no matching `Host` entry in `~/.ssh/config` or any `Include`'d file. FQDNs and IPs skip this check — they resolve directly via DNS.
@@ -280,7 +292,7 @@ environment:
   ✓ ControlMaster   auto
   ✓ ControlPersist  300
   ✓ ssh-agent       1 key loaded
-  ✓ inventory       6 hosts, 2 groups
+  ✓ inventory       7 hosts in all, 3 groups
   ✓ playbooks       4 found, all executable
   ...
 
