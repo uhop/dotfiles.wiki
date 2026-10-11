@@ -193,7 +193,7 @@ If `doas` is installed and configured (`/etc/doas.conf` exists), `sudo` is alias
 
 **`zpop`** — `popd`.
 
-**`zdirs`** — the directory stack in `fzf`, numbered as `dirs -v` numbers it, with the keys in a one-line legend. Typing filters the list. Enter moves the picked directory to the top and goes there, as `zp` does. Ctrl-R rotates the stack to it instead (`pushd +N`). Del or Ctrl-D drops it from the stack (the current directory stays) and reopens the list. Esc closes it. With any option or argument it is plain `dirs`.
+**`zdirs`** — the directory stack in `fzf`, numbered as `dirs -v` numbers it, with the keys in a one-line legend. Typing filters the list. Enter moves the picked directory to the top and goes there, as `zp` does. Ctrl-R rotates the stack to it instead (`pushd +N`). Ctrl-D drops it from the stack (the current directory stays) and reopens the list. Del drops it too, and so does Backspace when the filter is empty. On a Mac keyboard, the key labeled Delete is Backspace, and Fn+Delete is Del. Esc closes it. With any option or argument it is plain `dirs`.
 
 ### File safety nets
 
