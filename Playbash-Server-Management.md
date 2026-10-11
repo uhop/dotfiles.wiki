@@ -183,6 +183,17 @@ Multiple targets switch to a **status board**: one line per host updating in pla
 
 After the run, per-host summaries print in input order. Cross-host events with the same `(level, kind, target)` are aggregated into one line at the bottom (e.g. `⏵ reboot · 3 hosts: host1, host2, host3`).
 
+## Interrupt a run with Ctrl+C
+
+A single Ctrl+C interrupts the current section of the host on screen, and the run goes on. Use it when one host shows something wrong while the others still work. A second Ctrl+C within 2 seconds cancels the whole run, which is what every Ctrl+C did before 3.8.0. The details follow:
+
+- **The host on screen** is the one the status board showed a second before the press, because focus can move to another host just before the press lands. The board keeps that host on screen for 3 seconds and names it on the row under the header. In a single-host run, it's that host.
+- **What stops** is the section that host is running. Its playbook goes on to the next section, the summary lists `section interrupted`, and the host ends with `exit 1`. With `exec`, the command itself stops, since it has no sections.
+- **A host with an older wrapper** stops as a whole and shows `interrupted`, under `run` and `exec` alike. A host runs the wrapper it had when the run started, so the first run after an update meets the old wrapper on every managed host.
+- **Without a terminal**, as under a scheduler, and during `put` and `get`, a single Ctrl+C cancels everything.
+
+A playbook run by hand on a host works the same way: one Ctrl+C ends the running section, and two within 2 seconds end the playbook.
+
 ## Self detection
 
 By IP. The runner enumerates `os.networkInterfaces()` plus loopback ranges, then `dns.lookup`s each target. If the resolved IP is on a local interface, the target is self.
