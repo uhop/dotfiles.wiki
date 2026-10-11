@@ -9,8 +9,8 @@ Replaces the previous Ansible-based maintenance stack. Built as a single-file No
 ```bash
 playbash list                           # show available playbooks
 playbash hosts                          # show the fleet, other hosts, and groups (marks self)
-playbash run croc daily                 # one host
-playbash run croc,mini,nuke daily       # comma-separated list
+playbash run host1 daily                 # one host
+playbash run host1,host2,host3 daily       # comma-separated list
 playbash run linux daily                # group from inventory
 playbash run all daily                  # the fleet (`all` group), skips self
 playbash run all,-host2 daily           # the fleet without host2
@@ -18,7 +18,7 @@ playbash run all,@self daily            # the fleet and this machine (runs local
 playbash run @self daily                # local run
 playbash run @self daily --report       # local run + plain-text report on stdout
 playbash exec all -- uname -a           # one-shot command on every host
-playbash push nuke ./setup.sh           # upload and run a custom script
+playbash push host3 ./setup.sh           # upload and run a custom script
 playbash put all ./config.json /etc/app/config.json  # distribute a file
 playbash get all /etc/hostname /tmp/hostname-{host}.txt  # fetch per-host
 ```
@@ -74,8 +74,8 @@ For multi-host `get`, the local path must contain `{host}` to avoid overwrites. 
 If the playbook argument to `run` or `debug` contains `/`, it is treated as a file path to a custom script — always pushed (upload mode), no `playbash-` prefix required:
 
 ```bash
-playbash run nuke ./check-disk.sh       # auto-push with notice
-playbash push nuke ./check-disk.sh      # explicit push
+playbash run host3 ./check-disk.sh       # auto-push with notice
+playbash push host3 ./check-disk.sh      # explicit push
 ```
 
 #### Directory playbooks
@@ -83,8 +83,8 @@ playbash push nuke ./check-disk.sh      # explicit push
 The same slash-convention path may also point at a **directory**. This is for ad-hoc playbooks that need to ship private helpers — the whole directory is bundled and uploaded as one artifact.
 
 ```bash
-playbash run  nuke ./reports/disk/      # auto-push with notice
-playbash push nuke ./reports/disk/      # explicit push
+playbash run  host3 ./reports/disk/      # auto-push with notice
+playbash push host3 ./reports/disk/      # explicit push
 ```
 
 Conventions:
@@ -149,7 +149,7 @@ Tab completion offers `@self`, the groups, and the inventory's hosts, and comple
 
 ### `@self`
 
-The special target **`@self`** is the local machine, under its hostname. It runs **locally as a child process** (no ssh) and is the standard form for scheduled local runs (`playbash run @self daily --report`). It works in mixed lists too: `playbash run @self,mini daily`, `playbash run all,@self daily`. Any other name for the local machine is skipped (see [Self detection](#self-detection)). `@self` belongs to the command line: a group can't name it.
+The special target **`@self`** is the local machine, under its hostname. It runs **locally as a child process** (no ssh) and is the standard form for scheduled local runs (`playbash run @self daily --report`). It works in mixed lists too: `playbash run @self,host2 daily`, `playbash run all,@self daily`. Any other name for the local machine is skipped (see [Self detection](#self-detection)). `@self` belongs to the command line: a group can't name it.
 
 ### Offline host detection
 
@@ -181,7 +181,7 @@ A single resolved target uses the **live rectangle** (last N lines of output, st
 
 Multiple targets switch to a **status board**: one line per host updating in place, a dim `─` separator, then the focused host's last N lines below. Focus is the most-recently-active running host, sticky for 500ms to avoid thrashing. `exec` disables the rectangle by default (output is shown per-host in the summary instead); opt in with `-n 5`. Each host gets its own log file under `~/.cache/playbash/runs/<host>/<command>/`.
 
-After the run, per-host summaries print in input order. Cross-host events with the same `(level, kind, target)` are aggregated into one line at the bottom (e.g. `⏵ reboot · 3 hosts: croc, mini, nuke`).
+After the run, per-host summaries print in input order. Cross-host events with the same `(level, kind, target)` are aggregated into one line at the bottom (e.g. `⏵ reboot · 3 hosts: host1, host2, host3`).
 
 ## Self detection
 
@@ -224,8 +224,8 @@ Every run writes the full uncut byte stream (including raw ANSI from the remote)
 
 ```bash
 playbash log                            # most recent run across all hosts
-playbash log nuke                       # most recent run for this host
-playbash log nuke daily                 # most recent daily run for nuke
+playbash log host3                       # most recent run for this host
+playbash log host3 daily                 # most recent daily run for host3
 playbash log ~/.cache/playbash/runs/... # specific file (backward compat)
 ```
 
@@ -235,7 +235,7 @@ playbash log ~/.cache/playbash/runs/... # specific file (backward compat)
 
 ```bash
 playbash log --stats                    # per-host breakdown
-playbash log nuke --stats               # per-command breakdown for one host
+playbash log host3 --stats               # per-command breakdown for one host
 playbash log --stats --by-command       # per-host + per-command breakdown
 ```
 
@@ -245,7 +245,7 @@ playbash log --stats --by-command       # per-host + per-command breakdown
 playbash log --prune 7d                 # dry-run: show what would be deleted
 playbash log --prune 7d --verbose       # dry-run with file listing
 playbash log --prune 7d --apply         # actually delete
-playbash log nuke --prune 3d --apply    # prune one host only
+playbash log host3 --prune 3d --apply    # prune one host only
 ```
 
 Age units: `w` (weeks), `d` (days), `h` (hours), `m` (minutes). Empty directories are cleaned up automatically after pruning. Suitable for scheduling via `setup-periodic`:
@@ -297,12 +297,12 @@ environment:
   ...
 
 hosts:
-  ✓ croc   croc   reachable in 0.4s
-  ✗ mba    mba    unknown host
+  ✓ host1  host1  reachable in 0.4s
+  ✗ host4  host4  unknown host
       → host not resolving — fix DNS / /etc/hosts, or set `HostName` in
         the matching ~/.ssh/config Host entry
-  ✓ mini   mini   reachable in 0.6s
-  ✓ think  think  (self) — skipped
+  ✓ host2  host2  reachable in 0.6s
+  ✓ host5  host5  (self) — skipped
 
 17 ok · 0 warn · 1 fail
 ```
@@ -335,7 +335,7 @@ Since 3.6.0 the kill reaches the **remote** side too: on any stuck cancel (`need
 For hosts that require a password, pass `--sudo`:
 
 ```bash
-playbash exec nuke --sudo 'sudo apt update'
+playbash exec host3 --sudo 'sudo apt update'
 playbash run all daily --sudo
 ```
 
@@ -351,8 +351,8 @@ The operator is prompted once (before the run starts, with echo disabled). The p
 `put` and `get` also accept `--sudo` for transferring files to/from root-owned paths:
 
 ```bash
-playbash put nuke --sudo ./nginx.conf /etc/nginx/nginx.conf
-playbash get nuke --sudo /etc/shadow
+playbash put host3 --sudo ./nginx.conf /etc/nginx/nginx.conf
+playbash get host3 --sudo /etc/shadow
 playbash put all --sudo ./conf.d/ /etc/nginx/conf.d/
 ```
 

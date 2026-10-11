@@ -111,7 +111,7 @@ Non-GNOME hosts (KDE, XFCE, ...) fall through — the automation gates on `.dete
 
 ### Resolved on Ubuntu 26.04: the 25.10 / GRD 48 handover crash
 
-**Resolved.** Verified 2026-09-16: with `gnome-remote-desktop 50.2-0ubuntu0.1` on Ubuntu 26.04.1, an `xfreerdp3 /v:mini /cert:tofu` login (credentials at the prompt) reaches the desktop through the system-mode handover, and `journalctl -b | grep -i libei-connection` on the host is empty. The chezmoi automation needed no change. The rest of this section stays for any host still on 25.10.
+**Resolved.** Verified 2026-09-16: with `gnome-remote-desktop 50.2-0ubuntu0.1` on Ubuntu 26.04.1, an `xfreerdp3 /v:box /cert:tofu` login (credentials at the prompt) reaches the desktop through the system-mode handover, and `journalctl -b | grep -i libei-connection` on the host is empty. The chezmoi automation needed no change. The rest of this section stays for any host still on 25.10.
 
 `gnome-remote-desktop 48.0-4ubuntu0.2` on Ubuntu 25.10 has an assertion failure in the remote-login handover path. After the system daemon accepts auth and tries to hand the client off to a fresh GDM session, the per-session daemon crashes with:
 
@@ -120,7 +120,7 @@ gnome-remote-desktop-daemon: ../src/libei-connection.c:75:
   ei_connection_get_context: Assertion `connection' failed.
 ```
 
-Symptom from the client: blank black RDP window for ~10 seconds, then `Connection reset by peer` (`ERRCONNECT_CONNECT_TRANSPORT_FAILED`). Confirmed 2026-04-17 on mini; reproducible on any Ubuntu 25.10 + GNOME host.
+Symptom from the client: blank black RDP window for ~10 seconds, then `Connection reset by peer` (`ERRCONNECT_CONNECT_TRANSPORT_FAILED`). Confirmed 2026-04-17 on one host; reproducible on any Ubuntu 25.10 + GNOME host.
 
 **Workaround — user-mode GRD attached to an existing graphical session:**
 
@@ -163,10 +163,10 @@ Usage from a Wayland terminal (so `$WAYLAND_DISPLAY` is set):
 wp <host> <app> [args...]
 
 # Examples
-wp mini gnome-calculator
-wp mini nautilus
-wp mini firefox
-wp mini -- bash -c 'cd ~/some-project && code .'
+wp box gnome-calculator
+wp box nautilus
+wp box firefox
+wp box -- bash -c 'cd ~/some-project && code .'
 ```
 
 Each invocation = one local window running a single remote app. When the remote app exits, the local window closes. No session state.
@@ -194,13 +194,13 @@ If you want a remote app that persists across disconnects (laptop sleep, Wi-Fi f
 sudo apt install xpra  # on both ends
 
 # Server (remote):
-xpra start ssh://eugene@mini/100 --start=firefox
+xpra start ssh://eugene@box/100 --start=firefox
 
 # Client (local):
-xpra attach ssh://eugene@mini/100
+xpra attach ssh://eugene@box/100
 # (Detach any time with Ctrl+C; the remote app keeps running.)
 # Re-attach later from the same or a different client:
-xpra attach ssh://eugene@mini/100
+xpra attach ssh://eugene@box/100
 ```
 
 Niche — waypipe covers most per-app needs without the session-persistence overhead. Reach for xpra only when you specifically need attach/detach.
