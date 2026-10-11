@@ -45,7 +45,7 @@ To promote any of these to first-class would require adding a `pacman`/`zypper`/
 | Distro | Why |
 |---|---|
 | Alpine Linux | Uses musl libc. Homebrew explicitly requires glibc ≥ 2.13; its installer aborts on musl. The bootstrap script fails cleanly at the "Homebrew not found" check — no partial state written. |
-| WSL (Windows Subsystem for Linux) | Should work as the underlying Ubuntu/Debian, but GUI-gated packages (`alacritty`, `meld`) are skipped with `hasGui=false`. |
+| WSL (Windows Subsystem for Linux) | Should work as the underlying Ubuntu/Debian, but GUI-gated packages such as `meld` are skipped with `hasGui=false`. |
 | BSD family (FreeBSD, OpenBSD, NetBSD) | Different kernel and userland; GNU/systemd/bash-4+ assumptions throughout. Out of scope. |
 
 ## Distro-specific quirks worth knowing

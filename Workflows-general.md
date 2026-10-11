@@ -8,9 +8,9 @@ For the full alias and function reference see [Shell Environment](Shell-Environm
 
 ## Terminal setup
 
-The primary environment is **Ghostty** or **Kitty** with **tmux**. As a fallback, **Alacritty** + **tmux** works equally well.
+The primary environment is **Ghostty** with **tmux**. The backup is **Kitty** with **tmux**.
 
-All three emulators are configured by this project (`~/.config/ghostty/`, `~/.config/kitty/`, `~/.config/alacritty/`). tmux configuration lives in `~/.config/tmux/` with plugin management via TPM. See [Application Notes](Application-Notes) for tmux plugin installation and Kitty-specific setup.
+Both emulators are configured by this project (`~/.config/ghostty/`, `~/.config/kitty/`). tmux configuration lives in `~/.config/tmux/` with plugin management via TPM. See [Application Notes](Application-Notes) for tmux plugin installation and Kitty-specific setup.
 
 ## CLI editing
 

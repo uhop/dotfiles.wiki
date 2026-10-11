@@ -340,7 +340,7 @@
       "title": "Distro Compatibility",
       "heading": "Unsupported",
       "anchor": "unsupported",
-      "text": "Distro Why --- --- Alpine Linux Uses musl libc. Homebrew explicitly requires glibc ≥ 2.13; its installer aborts on musl. The bootstrap script fails cleanly at the \"Homebrew not found\" check — no partial state written. WSL (Windows Subsystem for Linux) Should work as the underlying Ubuntu/Debian, but GUI-gated packages (alacritty, meld) are skipped with hasGui=false. BSD family (FreeBSD, OpenBSD, NetBSD) Different kernel and userland; GNU/systemd/bash-4+ assumptions throughout. Out of scope."
+      "text": "Distro Why --- --- Alpine Linux Uses musl libc. Homebrew explicitly requires glibc ≥ 2.13; its installer aborts on musl. The bootstrap script fails cleanly at the \"Homebrew not found\" check — no partial state written. WSL (Windows Subsystem for Linux) Should work as the underlying Ubuntu/Debian, but GUI-gated packages such as meld are skipped with hasGui=false. BSD family (FreeBSD, OpenBSD, NetBSD) Different kernel and userland; GNU/systemd/bash-4+ assumptions throughout. Out of scope."
     },
     {
       "id": 42,
@@ -1900,7 +1900,7 @@
       "title": "Workflows: general",
       "heading": "Terminal setup",
       "anchor": "terminal-setup",
-      "text": "The primary environment is Ghostty or Kitty with tmux. As a fallback, Alacritty + tmux works equally well. All three emulators are configured by this project (/.config/ghostty/, /.config/kitty/, /.config/alacritty/). tmux configuration lives in /.config/tmux/ with plugin management via TPM. See Application Notes for tmux plugin installation and Kitty-specific setup."
+      "text": "The primary environment is Ghostty with tmux. The backup is Kitty with tmux. Both emulators are configured by this project (/.config/ghostty/, /.config/kitty/). tmux configuration lives in /.config/tmux/ with plugin management via TPM. See Application Notes for tmux plugin installation and Kitty-specific setup."
     },
     {
       "id": 237,
