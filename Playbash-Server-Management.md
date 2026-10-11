@@ -356,7 +356,7 @@ playbash get host3 --sudo /etc/shadow
 playbash put all --sudo ./conf.d/ /etc/nginx/conf.d/
 ```
 
-The mechanism differs from run/exec/push/debug: transfers use `sshRun` (non-PTY, `BatchMode=yes`), not the PTY wrapper. With `--sudo`, the remote command is wrapped in `sudo -S sh -c '...'` and the password is prepended to stdin as a single line ahead of the file content. `sudo -S` reads the password from stdin, then the remainder flows to the wrapped command (`cat >` for uploads, `cat`/`tar` for downloads).
+The mechanism differs from run/exec/push/debug: transfers use `sshRun` (non-PTY, `BatchMode=yes`), not the PTY wrapper; `@self` runs the same commands through a local `sh`, no ssh. With `--sudo`, the remote command is wrapped in `sudo -k -S sh -c '...'` (`-k` so a cached sudo ticket never skips the password read) and the password is prepended to stdin as a single line ahead of the file content. `sudo -S` reads the password from stdin, then the remainder flows to the wrapped command (`cat >` for uploads, `cat`/`tar` for downloads).
 
 - **Wrong password** is detected via stderr patterns (`Sorry, try again` / `Authentication failed`), same as the PTY path.
 - **Local sudo** (reading a local root-owned file for `put`, or writing to a local root-owned path for `get`) is not supported. Workaround: `sudo cp /etc/shadow /tmp/shadow && playbash put ...`.
