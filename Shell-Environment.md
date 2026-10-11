@@ -189,11 +189,11 @@ If `doas` is installed and configured (`/etc/doas.conf` exists), `sudo` is alias
 
 **`mkz`** / **`mkcd`** — create directory and `z` into it.
 
-**`zpush`** / **`zp`** — `pushd` that matches a keyword the way `z` does: `zp proj` pushes the directory `z proj` would go to. `pushd`'s own arguments (`-n`, `+N`, `-N`, `-`) and an existing directory go to `pushd` as they are, so `zp +2` rotates the stack and `zp -n proj` adds `proj` without going there.
+**`zpush`** / **`zp`** — `pushd` that matches a keyword the way `z` does: `zp proj` pushes the directory `z proj` would go to. `pushd`'s own arguments (`-n`, `+N`, `-N`, `-`) and an existing directory go to `pushd` as they are, so `zp +2` rotates the stack and `zp -n proj` adds `proj` without going there. A directory is in the stack once: when it is already there, `zp` moves that entry to the top, so `zpop` still takes you back to where you were.
 
 **`zpop`** — `popd`.
 
-**`zdirs`** — the directory stack in `fzf`, numbered as `dirs -v` numbers it. Esc closes it; Enter goes to the picked directory by rotating it to the top (`pushd +N`), so nothing is dropped. With any option or argument it is plain `dirs`.
+**`zdirs`** — the directory stack in `fzf`, numbered as `dirs -v` numbers it, with the keys in a one-line legend. Typing filters the list. Enter moves the picked directory to the top and goes there, as `zp` does. Ctrl-R rotates the stack to it instead (`pushd +N`). Del or Ctrl-D drops it from the stack (the current directory stays) and reopens the list. Esc closes it. With any option or argument it is plain `dirs`.
 
 ### File safety nets
 

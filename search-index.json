@@ -1436,7 +1436,7 @@
       "title": "Shell Environment",
       "heading": "Directory navigation (zoxide)",
       "anchor": "directory-navigation-zoxide",
-      "text": "Alias Expansion --- --- .. z .. ... z ../../ .... z ../../../ .4 z ../../../../ .5 z ../../../../../ z - z - up N — go up N directories: up 3 = cd ../../../ zl [dir] — z into a directory and list it. mkz / mkcd — create directory and z into it. zpush / zp — pushd that matches a keyword the way z does: zp proj pushes the directory z proj would go to. pushd's own arguments (-n, +N, -N, -) and an existing directory go to pushd as they are, so zp +2 rotates the stack and zp -n proj adds proj without going there. zpop — popd. zdirs — the directory stack in fzf, numbered as dirs -v numbers it. Esc closes it; Enter goes to the picked directory by rotating it to the top (pushd +N), so nothing is dropped. With any option or argument it is plain dirs."
+      "text": "Alias Expansion --- --- .. z .. ... z ../../ .... z ../../../ .4 z ../../../../ .5 z ../../../../../ z - z - up N — go up N directories: up 3 = cd ../../../ zl [dir] — z into a directory and list it. mkz / mkcd — create directory and z into it. zpush / zp — pushd that matches a keyword the way z does: zp proj pushes the directory z proj would go to. pushd's own arguments (-n, +N, -N, -) and an existing directory go to pushd as they are, so zp +2 rotates the stack and zp -n proj adds proj without going there. A directory is in the stack once: when it is already there, zp moves that entry to the top, so zpop still takes you back to where you were. zpop — popd. zdirs — the directory stack in fzf, numbered as dirs -v numbers it, with the keys in a one-line legend. Typing filters the list. Enter moves the picked directory to the top and goes there, as zp does. Ctrl-R rotates the stack to it instead (pushd +N). Del or Ctrl-D drops it from the stack (the current directory stays) and reopens the list. Esc closes it. With any option or argument it is plain dirs."
     },
     {
       "id": 179,
@@ -1908,7 +1908,7 @@
       "title": "Workflows: general",
       "heading": "Navigating the file tree",
       "anchor": "navigating-the-file-tree",
-      "text": "Navigation uses zoxide (z), which learns from your cd history and jumps to the best match: Command What it does --------- -------------- z foo Jump to the most-used directory matching foo. .. Go up one level (z ..). ... Go up two levels. ...., .4, .5 go further. up N Go up exactly N levels. zl foo Jump to a directory and list its contents. zp foo Jump like z foo, keeping where you were on the directory stack (pushd). zdirs Pick a directory from the stack with fzf; Esc closes. zpop Go back to the previous directory on the stack (popd)."
+      "text": "Navigation uses zoxide (z), which learns from your cd history and jumps to the best match: Command What it does --------- -------------- z foo Jump to the most-used directory matching foo. .. Go up one level (z ..). ... Go up two levels. ...., .4, .5 go further. up N Go up exactly N levels. zl foo Jump to a directory and list its contents. zp foo Jump like z foo, keeping where you were on the directory stack (pushd). zdirs Pick a directory from the stack with fzf and go there; Ctrl-R rotates, Del drops, Esc closes. zpop Go back to the previous directory on the stack (popd)."
     },
     {
       "id": 238,

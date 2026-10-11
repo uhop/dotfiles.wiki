@@ -36,7 +36,7 @@ Navigation uses **zoxide** (`z`), which learns from your `cd` history and jumps 
 | `up N` | Go up exactly N levels. |
 | `zl foo` | Jump to a directory and list its contents. |
 | `zp foo` | Jump like `z foo`, keeping where you were on the directory stack (`pushd`). |
-| `zdirs` | Pick a directory from the stack with `fzf`; Esc closes. |
+| `zdirs` | Pick a directory from the stack with `fzf` and go there; Ctrl-R rotates, Del drops, Esc closes. |
 | `zpop` | Go back to the previous directory on the stack (`popd`). |
 
 ## Working with files and directories
