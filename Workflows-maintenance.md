@@ -81,9 +81,9 @@ setup-periodic remove daily        # remove a task
 
 On Linux: `systemctl --user list-timers` for detailed status.
 
-### Unmanaged hosts
+### Hosts without chezmoi
 
-Hosts outside the fleet (in the inventory but not in `all`: no chezmoi, no local timers) can be maintained via operator fan-out over a group of them:
+Hosts without chezmoi (no installed playbooks, no local timers) can be maintained via operator fan-out over a group of them:
 
 ```bash
 setup-periodic add daily "4:00 mo-sa" "playbash push unmanaged-hosts daily-script --report"

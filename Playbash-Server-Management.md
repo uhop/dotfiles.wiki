@@ -8,13 +8,13 @@ Replaces the previous Ansible-based maintenance stack. Built as a single-file No
 
 ```bash
 playbash list                           # show available playbooks
-playbash hosts                          # show the fleet, other hosts, and groups (marks self)
+playbash hosts                          # show the hosts and groups (marks self)
 playbash run host1 daily                 # one host
 playbash run host1,host2,host3 daily       # comma-separated list
 playbash run linux daily                # group from inventory
-playbash run all daily                  # the fleet (`all` group), skips self
-playbash run all,-host2 daily           # the fleet without host2
-playbash run all,@self daily            # the fleet and this machine (runs locally, not via ssh)
+playbash run all daily                  # the `all` group, skips self
+playbash run all,-host2 daily           # `all` without host2
+playbash run all,@self daily            # `all` and this machine (runs locally, not via ssh)
 playbash run @self daily                # local run
 playbash run @self daily --report       # local run + plain-text report on stdout
 playbash exec all -- uname -a           # one-shot command on every host
@@ -29,14 +29,14 @@ All commands follow `playbash <cmd> <targets> <rest>` — targets always come fi
 
 | Command | Purpose |
 |---|---|
-| `playbash run <targets> <playbook>` | run a named playbook (managed path for hosts in `all`, auto-push for other inventory hosts) |
+| `playbash run <targets> <playbook>` | run a named playbook (the host's installed copy, pushed where it's missing) |
 | `playbash push <targets> <script-path>` | upload a local script and run it — like `put` + execute |
 | `playbash debug <targets> <playbook>` | same as `run` with `-n 0` (raw passthrough) and verbose summary (info events shown) |
 | `playbash exec <targets> [--] <command...>` | one-shot command through the same wrapper / fan-out pipeline, no playbook |
 | `playbash put <targets> <local-path> [<remote-path>]` | upload a file or directory to targets |
 | `playbash get <targets> <remote-path> [<local-path>]` | download a file or directory from targets |
 | `playbash list` | list playbooks installed in `~/.local/bin/playbash-*` |
-| `playbash hosts` | list the fleet, the hosts outside `all`, and the groups, with `(self)` markers |
+| `playbash hosts` | list the hosts and the groups, with `(self)` markers |
 | `playbash log [host] [command]` | view a per-run log (most recent for that host/command; a path containing `/` is read directly) |
 | `playbash log [host] [command] --stats` | show log file counts and sizes (per-host or per-command) |
 | `playbash log [host] [command] --prune AGE` | delete logs older than AGE; dry-run by default, `--apply` to execute |
@@ -130,13 +130,13 @@ playbash put all ~/.config/playbash/inventory.json ~/.config/playbash/inventory.
 
 A host or group name can't be empty, hold a comma, or start with `-` or `@`.
 
-### The `all` group is the fleet
+### Installed playbooks and pushed ones
 
-`all` is an ordinary group, and the inventory must define it whenever it names a host. A fan-out over `all` reaches its hosts and nothing else, and those hosts are **managed**: `run` expects the playbooks pre-deployed at `~/.local/bin/playbash-*` by chezmoi (zero staging overhead).
+`all` is an ordinary group, kept by convention for the hosts `playbash run all daily` maintains. Playbash gives no group a meaning, and since 3.9.0 the inventory needs none.
 
-A host outside `all` is reachable only when you name it or one of its groups. `run` pushes the playbook, helper library, and PTY wrapper to `~/.cache/playbash-staging/` there, with a notice (`· web1 not in all — pushing playbook`), so `exec`, `run`, and `push` need `python3` on such a host, while `put` and `get` need only ssh. `push` always uploads, in or out of `all`. Groups outside `all` suit servers playbash does not maintain: copy files to them with `put`, read files with `get`, and fan commands out with `exec`.
+`run` and `exec` use what chezmoi installed on a host: the playbook at `~/.local/bin/playbash-*` and the wrapper at `~/.local/libs/playbash-wrap.py`, with no staging. A host without them gets this machine's copies pushed to `~/.cache/playbash-staging/`, and its status line says `(pushed)`. `@self` runs this machine's own copy, so there a missing playbook is an error. So a host without chezmoi needs `python3` for `run`, `exec`, and `push`, while `put` and `get` need only ssh. `push` always uploads. A server playbash doesn't maintain is reached only when you name it or a group it's in: copy files to it with `put`, read files with `get`, and fan commands out with `exec`.
 
-Keep the fleet's hosts in OS groups and build `all` from them, so a host added without an OS group stays out of the fleet. Written the other way round, with the hosts in `all` and `"linux": ["all", "-mac"]`, a new Mac forgotten in `mac` would land in `linux`.
+Keep the fleet's hosts in OS groups and build `all` from them, so a host added without an OS group stays out of `all`. Written the other way round, with the hosts in `all` and `"linux": ["all", "-mac"]`, a new Mac forgotten in `mac` would land in `linux`.
 
 ### Group arithmetic
 
@@ -299,13 +299,13 @@ What it checks:
 - Effective `ControlMaster auto`, `ControlPersist`, `ControlPath` (queried via `ssh -G` so `Host *` and `Match` blocks apply).
 - A private key exists in `~/.ssh` (`id_ed25519`, `id_rsa`, `id_ecdsa`, or `id_dsa`).
 - `ssh-agent` has at least one identity loaded (best-effort — macOS keychain may bypass this and that's fine).
-- Inventory file is present and valid, reported as hosts in `all`, other hosts, and groups.
+- Inventory file is present and valid, reported as hosts and groups.
 - Local playbooks at `~/.local/bin/playbash-*` are executable.
 - `~/.local/libs/playbash.sh` and `~/.local/libs/playbash-wrap.py` are deployed.
 - `python3` is on `PATH` (needed for `@self` runs).
 - Run logs: file count and total size under `~/.cache/playbash/runs/`.
 
-**Hosts** (per host in `all`, in parallel; hosts outside the fleet aren't playbash's to keep healthy):
+**Hosts** (per host the inventory lists, in parallel):
 
 - Connectivity probe via `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> true`. Failures are classified (`auth`, `timeout`, `refused`, `unknown host`, `host key`, …) and each gets a tailored remediation hint.
 - Short-name hosts (no `.` or `:` in the address) get a warning if there's no matching `Host` entry in `~/.ssh/config` or any `Include`'d file. FQDNs and IPs skip this check — they resolve directly via DNS.
