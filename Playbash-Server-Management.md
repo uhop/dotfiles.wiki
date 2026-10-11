@@ -201,7 +201,7 @@ Two known blind spots, both deferred fixes:
 
 Playbooks emit structured events into a JSON-lines sidecar. Two helper libraries write into the sidecar; both also pretty-print to stderr when `$PLAYBASH_REPORT` is unset (i.e. when the script runs by hand):
 
-- **`~/.local/libs/playbash.sh`** — sourced by playbook scripts (`playbash-daily`, etc.). Provides `playbash_info`, `playbash_warn`, `playbash_error`, `playbash_action`, `playbash_reboot`, `playbash_step`.
+- **`~/.local/libs/playbash.sh`** — sourced by playbook scripts (`playbash-daily`, etc.). Provides `playbash_info`, `playbash_warn`, `playbash_error`, `playbash_action`, `playbash_reboot`, `playbash_step`, `playbash_section` and `playbash_section_report` (a step that may fail without stopping the rest), and `playbash_local` (below).
 - **`~/.local/libs/maintenance.sh`** — sourced by maintenance scripts (`upd`, `cln`). Provides `report_reboot`, `report_warn`, `report_action`. Plus `maintenance::snapshot_apt` / `maintenance::check_apt_since` for detecting docker-related upgrades, AppArmor upgrades (with eager `aa-remove-unknown` and a recovery marker for interrupted runs), and `/run/reboot-required` after the apt step.
 
 The runner aggregates events at the renderer level: identical `(level, kind, target, msg)` events from multiple sources collapse into one user-visible line per host; identical `(level, kind, target)` events across hosts produce one aggregated line at the bottom.
@@ -212,11 +212,29 @@ The runner aggregates events at the renderer level: identical `(level, kind, tar
 |---|---|
 | `playbash-hello` | one-line smoke test |
 | `playbash-sample` | exercises the rectangle (sleeps + a fake progress bar + a few sidecar events) |
-| `playbash-daily` | `chezmoi update` → `dcms` → `upd -y` |
-| `playbash-weekly` | `chezmoi update` → `dcms` → `upd -cy` (with cleanup) |
-| `playbash-clean` | `chezmoi update` → `cln -y` (fleet cleanup) |
+| `playbash-daily` | `chezmoi update` → `claude-config-update` → local additions → `dcms` → `upd -ry` |
+| `playbash-weekly` | `chezmoi update` → `claude-config-update` → local additions → `dcms` → `upd -cry` (with cleanup) |
+| `playbash-clean` | `chezmoi update` → `claude-config-update` → local additions → `cln -y` (fleet cleanup) |
 
 All playbooks live at `~/.local/bin/playbash-*` on every managed host (chezmoi-deployed). They are **directly runnable by hand** — sourcing `playbash.sh` falls back to pretty-printing on stderr when `$PLAYBASH_REPORT` is unset.
+
+## Host-local additions
+
+One host can add steps to a fleet playbook without the repository naming that host. When the playbook calls `playbash_local`, it sources `~/.config/playbash/local/<name>.sh` if this host has one, where `<name>` is the short name you give `playbash run`: `daily.sh` for `playbash-daily`. The built-in playbooks call it right after `chezmoi update` and `claude-config-update`.
+
+```bash
+# on host1 only: ~/.config/playbash/local/daily.sh
+playbash_section reports  make-reports --daily
+```
+
+```bash
+playbash put host1 ./daily.sh ~/.config/playbash/local/daily.sh   # copy it there
+```
+
+- The file is a fragment, not a command: it is not executable and not on `PATH`. It sits beside the inventory and, like it, stays out of chezmoi.
+- Its `playbash_section` steps appear in the run summary like any other. A file that does not parse is skipped with an error, and a failure inside it fails the run; neither stops the rest of the playbook.
+- A directory playbook (`main.sh`) names itself: `playbash_local weekly`.
+- `playbash doctor` lists each host's additions and flags one that does not parse.
 
 ## Per-run logs
 
