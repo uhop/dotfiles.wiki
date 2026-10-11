@@ -315,6 +315,15 @@ By default, **nothing** on this dotfiles setup opens a listening port. Any liste
 - **Periodic tasks:** `setup-periodic list`, then `setup-periodic remove <name>`.
 - **Passwordless sudo:** `sudo rm /etc/sudoers.d/chezmoi` (will be regenerated on next `chezmoi apply` of the relevant script — remove the `run_onchange_after_install-sudoers.sh.tmpl` from apply via `.chezmoiignore` if permanent).
 
+## Manual steps
+
+Settings the dotfiles leave to you, by choice:
+
+- **A Mac that other machines connect to** (`ssh`, `playbash`): turn off system sleep. Otherwise the Mac sleeps most of the day, and connections to it time out. For details, see [Platform Notes &sect; macOS](Platform-Notes#a-mac-that-other-machines-connect-to-must-not-sleep).
+  ```bash
+  sudo pmset -a sleep 0
+  ```
+
 ## Post-setup verification
 
 After reboot, verify the setup:
