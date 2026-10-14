@@ -156,7 +156,7 @@ A privileged user installs system packages and brew first. Then any user can run
 
 A Mac with system sleep on answers `ssh`, `playbash`, and other network services only during its short maintenance wakes, so connections from other machines time out at random. "Wake for network access" does not help without a Bonjour Sleep Proxy (an Apple TV) on the LAN: a new connection does not wake the Mac.
 
-Measured on a Mac in the fleet (an M2 Mac mini on Ethernet) in October 2026: with `sleep 1` it slept about 23 hours a day, waking for under a minute every 15 minutes or so. Four 60-second `ssh` attempts from another machine while it slept all timed out, and none of them woke it.
+Measured on a desktop Mac on Ethernet in October 2026: with `sleep 1` it slept about 23 hours a day, waking for under a minute every 15 minutes or so. Four 60-second `ssh` attempts from another machine while it slept all timed out, and none of them woke it.
 
 Check the setting (`sleep` is minutes of idle time before the system sleeps; `0` means never):
 
@@ -172,7 +172,7 @@ sudo pmset -a sleep 0
 
 This is a manual step: the dotfiles don't change power settings. Run the command once on every Mac that other machines connect to, and again after you reinstall macOS on it. It's listed under [Setting up a new machine &sect; Manual steps](Setting-Up-a-New-Machine#manual-steps).
 
-To restore it, run `sudo pmset -a sleep 1`. The cost is about 3.5 W on average: an M2 Mac mini draws 0.5 W asleep and about 4 W idle, per Apple's environmental report, or roughly 30 kWh a year.
+To restore it, run `sudo pmset -a sleep 1`. The cost is a few watts on average: Apple's environmental reports put a small desktop Mac at about 0.5 W asleep and 4 W idle, so roughly 30 kWh a year.
 
 To see when a Mac slept and what woke it:
 
@@ -184,7 +184,7 @@ A related symptom on the client: with `ControlMaster auto` in `~/.ssh/config`, a
 
 ### Unlock FileVault over `ssh` after a restart
 
-With FileVault on, a restarted Mac answers nothing over the network until someone unlocks its disk, and macOS updates restart it. In the fleet, FileVault stays on, and the Mac is unlocked at its keyboard after the update restarts, which are started by hand about once a month anyway. The `ssh` unlock below is the option for a restart nobody is there for.
+With FileVault on, a restarted Mac answers nothing over the network until someone unlocks its disk, and macOS updates restart it. The `ssh` unlock below is the option for a restart nobody is there for.
 
 On Apple silicon with macOS 26 or later and Remote Login on, you can unlock it from another machine with your macOS account password (`box` stands for the Mac's host name):
 
@@ -194,7 +194,7 @@ ssh box
 
 Until the unlock, `/etc/ssh` and `~/.ssh` sit on the locked data volume, so the server accepts only a password: keys don't work, and `PasswordAuthentication no` doesn't apply. After the password, the connection closes while macOS mounts the data volume and starts its services; then `ssh` works as usual, with keys. `playbash` and anything else that runs `ssh` with `BatchMode=yes` can't unlock. For more information, see `man apple_ssh_and_filevault`.
 
-Not yet tried in the fleet (October 2026). The host key that the server shows before the unlock is unverified. A third-party unlock tool, [fv-ssh-unlock](https://github.com/shoon/fv-ssh-unlock), checks it against the booted Mac's key, which suggests they're the same. If `ssh` reports a changed host key at this step, compare it with the fingerprint recorded on the booted Mac before you type the password:
+Not yet tried in practice (October 2026). The host key that the server shows before the unlock is unverified. A third-party unlock tool, [fv-ssh-unlock](https://github.com/shoon/fv-ssh-unlock), checks it against the booted Mac's key, which suggests they're the same. If `ssh` reports a changed host key at this step, compare it with the fingerprint recorded on the booted Mac before you type the password:
 
 ```bash
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub

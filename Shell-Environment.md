@@ -120,9 +120,8 @@ If `~/.env` exists, its contents are exported via `set -a` / `. ~/.env` / `set +
 # Secrets and per-machine overrides. Non-secret values chezmoi already knows
 # (e.g. GITHUB_USERNAME) are rendered into .bashrc directly.
 
-VAULT_API_URL=http://localhost:8089
-VAULT_API_TOKEN=...
-ANTHROPIC_API_KEY=...
+EXAMPLE_API_URL=http://localhost:8080
+EXAMPLE_API_TOKEN=...
 
 # Optional — override the default JOT_AWS_S3_BUCKET (defaults to
 # ${GITHUB_USERNAME}-notes if GITHUB_USERNAME is set)
