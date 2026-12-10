@@ -85,18 +85,18 @@ If passwordless sudo is available to `chezmoi apply`, the automation runs the fu
 - **Disables any stray user-mode daemon** (`systemctl --user disable --now gnome-remote-desktop.service` + `grdctl rdp disable`) to free port 3389.
 - **Opens UFW port 3389** via the `-grd-firewall` script where UFW is installed and active. Prints hints for `firewalld` / `iptables` / `nftables` otherwise.
 
-If passwordless sudo is **not** available (default, since `/etc/sudoers.d/chezmoi` doesn't allowlist `grdctl`), the script writes a helper to `/tmp/finish-grd-setup.sh` and tells you to run it. The helper is idempotent, prompts for the GRD username and password in a TTY (`read -rp` / `read -rsp`), and supplies them to `grdctl` directly — no `<grd-user>` / `<grd-password>` placeholder strings you could accidentally paste as literals:
+If passwordless sudo is **not** available (default, since `/etc/sudoers.d/chezmoi` doesn't allowlist `grdctl`), the script writes a helper and prints the command that runs it. The helper's name is `finish-grd-setup.` with a random suffix, in `$TMPDIR` or `/tmp`, so no other user can put a file at that name first. The helper is idempotent, prompts for the GRD username and password in a TTY (`read -rp` / `read -rsp`), and supplies them to `grdctl` directly — no `<grd-user>` / `<grd-password>` placeholder strings you could accidentally paste as literals. Run it by the path the script printed:
 
 ```sh
-bash /tmp/finish-grd-setup.sh
+bash /tmp/finish-grd-setup.Ab3dEf   # the path chezmoi printed
 ```
 
 Subsequent chezmoi applies see the daemon already running and no-op.
 
-**Credentials are never baked into chezmoi source.** The same `/tmp/finish-grd-setup.sh` helper is also generated when the system daemon is configured but credentials are still unset (e.g., sudo was available on apply but no TTY to prompt). Run it the same way. For automation, pass credentials via env (avoid shell history — read from a secret store):
+**Credentials are never baked into chezmoi source.** The same helper is also generated when the system daemon is configured but credentials are still unset (e.g., sudo was available on apply but no TTY to prompt). Run it the same way. For automation, pass credentials via env (avoid shell history — read from a secret store):
 
 ```sh
-GRD_USER=... GRD_PASSWORD=... bash /tmp/finish-grd-setup.sh
+GRD_USER=... GRD_PASSWORD=... bash /tmp/finish-grd-setup.Ab3dEf   # the path chezmoi printed
 ```
 
 Test from a client once credentials are set (substitute your chosen username and the target host):

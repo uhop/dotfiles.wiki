@@ -216,14 +216,11 @@ If you have an existing machine with this project installed, use `bootstrap-dotf
 bootstrap-dotfiles newhost
 ```
 
-This detects the remote OS, generates a tailored install script, and uploads it. Then follow the printed instructions &mdash; SSH into the new host and run the script:
+This checks passwordless SSH access to the host, then runs `install.sh` there unattended, with its output on your screen. `install.sh` handles prerequisites, brew, and `chezmoi init --apply`. The host needs passwordless `sudo`, and chezmoi takes the default answer to each configuration question. If SSH access isn't set up yet, run `bootstrap-remote newhost` first. When it finishes, open a shell on the host:
 
 ```bash
 ssht newhost
-/tmp/install-dotfiles.sh
 ```
-
-The script handles prerequisites, brew, and `chezmoi init --apply`. It will ask for `sudo` password and chezmoi configuration (name, email, GitHub username, GUI). At the end it offers to reboot.
 
 ### Self-bootstrap (no SSH access to an operator)
 
