@@ -16,7 +16,7 @@ The internal variable `__INTERACTIVE` (`yes` or empty) gates interactive-only se
 
 ### Brew
 
-Brew shell environment is initialized early. On Linux it uses the standard `/home/linuxbrew/.linuxbrew` path; on macOS it checks `/opt/homebrew` (Apple Silicon) then `/usr/local` (Intel).
+Brew shell environment is initialized early. chezmoi writes the output of `brew shellenv` into `.bashrc` on each apply, so a shell doesn't run `brew` for it. Until Homebrew is installed, `.bashrc` looks for it at startup instead: on Linux it uses the standard `/home/linuxbrew/.linuxbrew` path; on macOS it checks `/opt/homebrew` (Apple Silicon) then `/usr/local` (Intel).
 
 ### PATH additions
 
@@ -52,7 +52,7 @@ See [Setting Up a New Machine &sect; After setup: what's running](Setting-Up-a-N
 |---|---|
 | **bash-completion** | Loaded from brew prefix |
 | **git-completion** | Loaded from `~/.config/git/git-completion.bash` |
-| **nvm** | Node Version Manager — sets `NVM_DIR`, sources nvm and its completions |
+| **nvm** | Node Version Manager — sets `NVM_DIR`, sources nvm and its completions. `.bashrc` records the default version in `~/.cache/nvm-default-bin` and reuses it, which saves about 0.1 s a shell, until you install or remove a version or change the default |
 | **pyenv** | Python version manager |
 | **bun** | JavaScript runtime |
 | **doas** | Completion for `doas` command |
