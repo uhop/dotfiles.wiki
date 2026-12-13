@@ -101,7 +101,7 @@ Also sources [fzf-git.sh](https://github.com/junegunn/fzf-git.sh) from `~/.local
 | `EDITOR` | `micro` | Default editor |
 | `VISUAL` | `micro` | Visual editor |
 | `BASH_SILENCE_DEPRECATION_WARNING` | `1` | Suppress macOS zsh warning |
-| `FORCE_COLOR` | `3` | Force 256-color support in tools |
+| `FORCE_COLOR` | `3` | Force 16-million-color output in tools, including Node.js, Deno, Bun, `tsc`, and Python. They also color output that you pipe, which can break a text match. For plain output, run `env -u FORCE_COLOR COMMAND`. |
 | `GITHUB_USERNAME` | *(rendered by chezmoi from the `githubUsername` data value)* | Used by utilities and as the default basis for `JOT_AWS_S3_BUCKET`. A value in `~/.env` overrides the chezmoi-rendered default. See [GITHUB_USERNAME](#github_username) below. |
 | `JOT_AWS_S3_BUCKET` | `${GITHUB_USERNAME}-notes` | S3 bucket for `jot`. Exported only if not already set **and** `GITHUB_USERNAME` is non-empty — so `~/.env` can pin a custom bucket, and users without a GitHub identity don't get a bogus `-notes` value. |
 

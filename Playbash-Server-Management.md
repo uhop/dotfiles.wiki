@@ -52,6 +52,12 @@ Like the inventory, the file stays on the host and out of chezmoi. For the detai
 
 `upd`, `cln`, and `dcm` report through the package's helpers, whose folder `playbash --libs` prints. `upd` and `cln` also take their package-manager steps from there, so the bundled playbooks and the fleet's scripts run the same command lines.
 
+If `upd` stops because `playbash` fails, update the package on that host. Homebrew doesn't need `playbash` to do it:
+
+```bash
+brew update && brew upgrade playbash
+```
+
 `upd` and `cln` add `~/.local/libs/maintenance.sh`, which provides the following:
 
 - `report_reboot`, `report_warn`, and `report_action` print a colored line and, under playbash, report the matching event.

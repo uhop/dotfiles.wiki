@@ -788,7 +788,7 @@
       "title": "Playbash Server Management",
       "heading": "Helpers for maintenance scripts",
       "anchor": "helpers-for-maintenance-scripts",
-      "text": "upd, cln, and dcm report through the package's helpers, whose folder playbash --libs prints. upd and cln also take their package-manager steps from there, so the bundled playbooks and the fleet's scripts run the same command lines. upd and cln add /.local/libs/maintenance.sh, which provides the following: reportreboot, reportwarn, and reportaction print a colored line and, under playbash, report the matching event. maintenance::snapshotapt and maintenance::checkaptsince read what apt upgraded. They detect Docker upgrades and a pending reboot. After an AppArmor upgrade they run aa-remove-unknown at once, and a marker file finishes an interrupted cleanup on the next run."
+      "text": "upd, cln, and dcm report through the package's helpers, whose folder playbash --libs prints. upd and cln also take their package-manager steps from there, so the bundled playbooks and the fleet's scripts run the same command lines. If upd stops because playbash fails, update the package on that host. Homebrew doesn't need playbash to do it: brew update && brew upgrade playbash upd and cln add /.local/libs/maintenance.sh, which provides the following: reportreboot, reportwarn, and reportaction print a colored line and, under playbash, report the matching event. maintenance::snapshotapt and maintenance::checkaptsince read what apt upgraded. They detect Docker upgrades and a pending reboot. After an AppArmor upgrade they run aa-remove-unknown at once, and a marker file finishes an interrupted cleanup on the next run."
     },
     {
       "id": 98,
@@ -1260,7 +1260,7 @@
       "title": "Shell Environment",
       "heading": "Exports",
       "anchor": "exports",
-      "text": "Variable Value Purpose --- --- --- EDITOR micro Default editor VISUAL micro Visual editor BASHSILENCEDEPRECATIONWARNING 1 Suppress macOS zsh warning FORCECOLOR 3 Force 256-color support in tools GITHUBUSERNAME (rendered by chezmoi from the githubUsername data value) Used by utilities and as the default basis for JOTAWSS3BUCKET. A value in /.env overrides the chezmoi-rendered default. See GITHUBUSERNAME below. JOTAWSS3BUCKET ${GITHUBUSERNAME}-notes S3 bucket for jot. Exported only if not already set and GITHUBUSERNAME is non-empty — so /.env can pin a custom bucket, and users without a GitHub identity don't get a bogus -notes value."
+      "text": "Variable Value Purpose --- --- --- EDITOR micro Default editor VISUAL micro Visual editor BASHSILENCEDEPRECATIONWARNING 1 Suppress macOS zsh warning FORCECOLOR 3 Force 16-million-color output in tools, including Node.js, Deno, Bun, tsc, and Python. They also color output that you pipe, which can break a text match. For plain output, run env -u FORCECOLOR COMMAND. GITHUBUSERNAME (rendered by chezmoi from the githubUsername data value) Used by utilities and as the default basis for JOTAWSS3BUCKET. A value in /.env overrides the chezmoi-rendered default. See GITHUBUSERNAME below. JOTAWSS3BUCKET ${GITHUBUSERNAME}-notes S3 bucket for jot. Exported only if not already set and GITHUBUSERNAME is non-empty — so /.env can pin a custom bucket, and users without a GitHub identity don't get a bogus -notes value."
     },
     {
       "id": 157,
