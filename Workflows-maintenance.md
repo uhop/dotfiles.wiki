@@ -116,7 +116,7 @@ playbash run all daily    # chezmoi update, dcms, upd -ry
 playbash run all weekly   # chezmoi update, dcms, upd -cry
 ```
 
-Each host produces a structured summary (reboots needed, warnings, actions taken). See [Playbash Server Management](Playbash-Server-Management) for inventory setup and log viewing.
+Each host produces a structured summary (reboots needed, warnings, actions taken). For the inventory and the logs, see [Usage](https://github.com/uhop/playbash/wiki/Usage) in the playbash wiki.
 
 ## Inspecting the system
 

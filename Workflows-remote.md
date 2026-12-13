@@ -21,7 +21,7 @@ When running tmux both locally and on a remote host, <kbd>Ctrl+b</kbd> is captur
 
 ## Fleet management with playbash
 
-For managing multiple remote hosts &mdash; maintenance playbooks, script deployment, file transfers &mdash; see [Playbash Server Management](Playbash-Server-Management).
+For managing multiple remote hosts &mdash; maintenance playbooks, script deployment, file transfers &mdash; use `playbash`. For its commands, see the [playbash wiki](https://github.com/uhop/playbash/wiki). For the fleet's playbooks, see [Playbash Server Management](Playbash-Server-Management).
 
 **Prerequisite:** every host in the playbash inventory must be reachable via passwordless SSH with connection multiplexing. Both are configured by this project &mdash; see [Setting Up a New Machine &sect; SSH](Setting-Up-a-New-Machine#ssh-key-setup).
 
@@ -40,7 +40,7 @@ Quick reference:
 
 Playbash relies on two SSH features configured by this project:
 
-1. **Passwordless key-based access.** Every host in the inventory must accept key authentication without a password prompt. By default, playbash detects interactive `sudo`/`doas`/password prompts and kills the connection to avoid hanging playbooks. For hosts that need a sudo password, pass `--sudo` — playbash prompts once and injects the password when sudo asks (see [Playbash &sect; Sudo support](Playbash-Server-Management#sudo-support)).
+1. **Passwordless key-based access.** Every host in the inventory must accept key authentication without a password prompt. By default, playbash detects interactive `sudo`/`doas`/password prompts and kills the connection to avoid hanging playbooks. For hosts that need a sudo password, pass `--sudo` — playbash prompts once and injects the password when sudo asks (see [Sudo support](https://github.com/uhop/playbash/wiki/Usage#sudo-support)).
 
 2. **Connection multiplexing.** The `ControlMaster auto` / `ControlPersist 5m` settings in `~/.ssh/config` allow playbash to reuse a single connection per host across multiple operations (pre-flight check, playbook run, sidecar fetch, file transfers). Without multiplexing, each SSH invocation performs a full handshake, which slows fan-out significantly and can trigger rate limits on hosts with `MaxStartups` set.
 

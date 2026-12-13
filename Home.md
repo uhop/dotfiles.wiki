@@ -30,7 +30,7 @@ Personal dotfiles managed by [chezmoi](https://www.chezmoi.io/). See the [README
   - **[jot](jot)** — Encrypted S3 notes editor
   - **[setup-periodic](setup‐periodic)** — Scheduled task setup (systemd/launchd)
   - **[msmtp](msmtp)** — SMTP client for notification emails
-- **[Playbash Server Management](Playbash-Server-Management)** — Multi-host playbook runner: `run`/`push`/`exec`/`put`/`get`, daily/weekly maintenance stacks, inventory + groups, file transfer with `{host}` templates, offline detection, sidecar events
+- **[Playbash Server Management](Playbash-Server-Management)** — What the dotfiles add to [playbash](https://github.com/uhop/playbash), the multi-host playbook runner: the fleet's daily, weekly, and cleanup playbooks, and each host's own steps
 
 ## Day-to-day operations
 
