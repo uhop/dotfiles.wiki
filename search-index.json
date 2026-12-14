@@ -1020,7 +1020,7 @@
       "title": "Setting up a new machine",
       "heading": "Generating a key pair",
       "anchor": "generating-a-key-pair",
-      "text": "If you don't have one: Ed25519 (preferred — short, fast, modern) ssh-keygen -t ed25519 -C \"you@example.com\" RSA 4096 (fallback for older systems that don't support Ed25519) ssh-keygen -t rsa -b 4096 -C \"you@example.com\" Accept the default location (/.ssh/ided25519 or /.ssh/idrsa). Use a passphrase for interactive machines; skip it for dedicated automation hosts where an agent can't prompt. On macOS, add the key to the system keychain so it persists across reboots: ssh-add --apple-use-keychain /.ssh/ided25519 Then add to /.ssh/config (inside config.d/ — see SSH client configuration): Host AddKeysToAgent yes UseKeychain yes On Linux, this project installs ssh-agent as a systemd user service (see After setup: what's running below and Shell Environment § SSH agent (Linux)). Once dotfiles are applied, the agent starts automatically at login — no eval \"$(ssh-agent -s)\" needed. Add keys with: ssh-add /.ssh/ided25519 Keys stay loaded until logout."
+      "text": "If you don't have one: ssh-keygen -t rsa -b 4096 -C \"you@example.com\" This project prefers RSA to Ed25519. The NSA's December 2026 advisory lists Ed25519 among the algorithms to find and replace; for more information, see What to Make of the NSA Advisory. A large quantum computer could break both kinds, so plan to move to ssh-mldsa44-ed25519, a post-quantum kind that needs OpenSSH 10.6 or later, when every server you sign in to accepts it. Accept the default location (/.ssh/idrsa). Use a passphrase for interactive machines; skip it for dedicated automation hosts where an agent can't prompt. On macOS, add the key to the system keychain so it persists across reboots: ssh-add --apple-use-keychain /.ssh/idrsa Then add to /.ssh/config (inside config.d/ — see SSH client configuration): Host AddKeysToAgent yes UseKeychain yes On Linux, this project installs ssh-agent as a systemd user service (see After setup: what's running below and Shell Environment § SSH agent (Linux)). Once dotfiles are applied, the agent starts automatically at login — no eval \"$(ssh-agent -s)\" needed. Add keys with: ssh-add /.ssh/idrsa Keys stay loaded until logout."
     },
     {
       "id": 127,
@@ -1036,7 +1036,7 @@
       "title": "Setting up a new machine",
       "heading": "Distributing keys across your own computers",
       "anchor": "distributing-keys-across-your-own-computers",
-      "text": "To use the same identity from multiple machines (e.g., laptop + desktop), copy the private key: From machine A to machine B scp /.ssh/ided25519 /.ssh/ided25519.pub user@machineB:/.ssh/ Then set permissions on machine B: chmod 700 /.ssh chmod 600 /.ssh/ided25519 chmod 644 /.ssh/ided25519.pub Alternatively, generate a separate key pair on each machine and add all public keys to GitHub — chezmoi will distribute them to authorizedkeys on every managed host."
+      "text": "To use the same identity from multiple machines (e.g., laptop + desktop), copy the private key: From machine A to machine B scp /.ssh/idrsa /.ssh/idrsa.pub user@machineB:/.ssh/ Then set permissions on machine B: chmod 700 /.ssh chmod 600 /.ssh/idrsa chmod 644 /.ssh/idrsa.pub Alternatively, generate a separate key pair on each machine and add all public keys to GitHub — chezmoi will distribute them to authorizedkeys on every managed host."
     },
     {
       "id": 129,
@@ -1076,7 +1076,7 @@
       "title": "Setting up a new machine",
       "heading": "Per-host configuration",
       "anchor": "per-host-configuration",
-      "text": "Add host-specific settings in /.ssh/config.d/ (one file per host or group): /.ssh/config.d/servers Host srv1 HostName 192.168.1.10 User eugene IdentityFile /.ssh/ided25519 Host srv2 HostName 192.168.1.11 User eugene Host .internal ProxyJump bastion These host aliases are used directly by ssht, playbash, and all other SSH tools. The playbash inventory references the same host names — SSH-level overrides (user, port, key, proxy) belong here, not in the inventory."
+      "text": "Add host-specific settings in /.ssh/config.d/ (one file per host or group): /.ssh/config.d/servers Host srv1 HostName 192.168.1.10 User eugene IdentityFile /.ssh/idrsa Host srv2 HostName 192.168.1.11 User eugene Host .internal ProxyJump bastion These host aliases are used directly by ssht, playbash, and all other SSH tools. The playbash inventory references the same host names — SSH-level overrides (user, port, key, proxy) belong here, not in the inventory."
     },
     {
       "id": 134,
@@ -1100,7 +1100,7 @@
       "title": "Setting up a new machine",
       "heading": "Self-bootstrap (no SSH access to an operator)",
       "anchor": "self-bootstrap-no-ssh-access-to-an-operator",
-      "text": "When the new machine can't reach an existing operator machine over SSH (different network, NAT, behind a firewall), use --from-jot directly on the new host. It pulls system files from S3 via jot-deploy instead of copying them from the operator. On the new machine (after /.env and /.ssh/age.key arrive out-of-band): bootstrap-dotfiles --from-jot sys/myhost Pre-flight requires: /.env — AWS credentials (S3 access). /.ssh/age.key (or any of /.ssh/ided25519, /.ssh/idrsa, /.ssh/idecdsa) — decryption key for the bundle. These two files are the irreducible \"chicken-and-egg\" — they must arrive on the new machine via USB, a password manager, or scp from a reachable host before --from-jot can do anything. See Jot § Bootstrap sequence. Once the script runs: Installs prerequisites + Homebrew. Installs chezmoi and runs chezmoi init --apply. Runs jot-deploy (report-only first), then prompts to --apply. Offers to reboot."
+      "text": "When the new machine can't reach an existing operator machine over SSH (different network, NAT, behind a firewall), use --from-jot directly on the new host. It pulls system files from S3 via jot-deploy instead of copying them from the operator. On the new machine (after /.env and /.ssh/age.key arrive out-of-band): bootstrap-dotfiles --from-jot sys/myhost Pre-flight requires: /.env — AWS credentials (S3 access). /.ssh/age.key (or any of /.ssh/idrsa, /.ssh/ided25519, /.ssh/idecdsa) — decryption key for the bundle. These two files are the irreducible \"chicken-and-egg\" — they must arrive on the new machine via USB, a password manager, or scp from a reachable host before --from-jot can do anything. See Jot § Bootstrap sequence. Once the script runs: Installs prerequisites + Homebrew. Installs chezmoi and runs chezmoi init --apply. Runs jot-deploy (report-only first), then prompts to --apply. Offers to reboot."
     },
     {
       "id": 137,
@@ -2612,7 +2612,7 @@
       "title": "jot",
       "heading": "Environment variables",
       "anchor": "environment-variables",
-      "text": "Variable Default Description --- --- --- JOTAWSS3BUCKET (required) AWS S3 bucket name JOTAGEKEY /.ssh/age.key Age encryption key JOTSSHPUB auto-detected SSH public key (fallback for encryption) — first of /.ssh/{ided25519,idrsa,idecdsa}.pub JOTSSHPRV auto-detected SSH private key (fallback for decryption) — first of /.ssh/{ided25519,idrsa,idecdsa} JOTRECIPIENTSDIR /.config/jot/recipients Directory of named recipient public-key files ( .pub); used by -f/--for VISUAL Editor for notes (checked first) EDITOR nano Editor for notes (fallback)"
+      "text": "Variable Default Description --- --- --- JOTAWSS3BUCKET (required) AWS S3 bucket name JOTAGEKEY /.ssh/age.key Age encryption key JOTSSHPUB auto-detected SSH public key (fallback for encryption) — first of /.ssh/{idrsa,ided25519,idecdsa}.pub JOTSSHPRV auto-detected SSH private key (fallback for decryption) — first of /.ssh/{idrsa,ided25519,idecdsa} JOTRECIPIENTSDIR /.config/jot/recipients Directory of named recipient public-key files ( .pub); used by -f/--for VISUAL Editor for notes (checked first) EDITOR nano Editor for notes (fallback)"
     },
     {
       "id": 326,
@@ -2684,7 +2684,7 @@
       "title": "jot",
       "heading": "Encryption keys",
       "anchor": "encryption-keys",
-      "text": "Jot encrypts with the first key it finds: /.ssh/age.key, then the first SSH key present among /.ssh/ided25519.pub, /.ssh/idrsa.pub, /.ssh/idecdsa.pub (fallback). Override explicitly with JOTSSHPUB / JOTSSHPRV. All machines that need to decrypt a file must share the same key. See Setting Up a New Machine — Distributing keys for key distribution."
+      "text": "Jot encrypts with the first key it finds: /.ssh/age.key, then the first SSH key present among /.ssh/idrsa.pub, /.ssh/ided25519.pub, /.ssh/idecdsa.pub (fallback). Override explicitly with JOTSSHPUB / JOTSSHPRV. All machines that need to decrypt a file must share the same key. See Setting Up a New Machine — Distributing keys for key distribution. To make the key, use age 1.3.0 or later: age-keygen -pq -o /.ssh/age.key The -pq option makes a post-quantum key. Files encrypted to an older age key, or to an SSH key, could be decrypted in the future, and age 1.4.0 warns about both. For more information, see age and post-quantum cryptography."
     },
     {
       "id": 335,
@@ -2692,7 +2692,7 @@
       "title": "jot",
       "heading": "Multi-recipient encryption",
       "anchor": "multi-recipient-encryption",
-      "text": "By default jot encrypts to a single key — fine when every machine that needs to decrypt shares the same /.ssh/age.key (the recommended setup). When you need to share a file with someone whose key you don't share — a coworker, a temporary client machine, a group with mixed identities — use -f / --for to encrypt to a named set of recipients: jot put /certs/ sys/certs -a gz.age -f bob,jim jot put /.env sys/env -a gz.age -f team Each name in the comma-separated list maps to a public-key file: $JOTRECIPIENTSDIR/ .pub # default: /.config/jot/recipients/ The file contains one or more age public keys (one per line — age-keygen -y extracts a public key from a private key file, or paste a recipient's age1... string directly). A \"team\" file with multiple keys lets a single name address a group. Decryption is unchanged: any holder of one of the recipient private keys can jot get and decrypt without flags. The -i argument to age falls through JOTAGEKEY then JOTSSHPRV as before. When -f is set, the default age/SSH key path is not used for encryption — only the named recipients are. If you also want to keep your own access, include yourself in the recipients list (-f me,bob,jim with a me.pub containing your own age public key). The recipients directory is a good fit for chezmoi — public keys aren't secrets, so a chezmoi-managed /.config/jot/recipients/ ensures all machines automatically know all named recipients."
+      "text": "By default jot encrypts to a single key — fine when every machine that needs to decrypt shares the same /.ssh/age.key (the recommended setup). When you need to share a file with someone whose key you don't share — a coworker, a temporary client machine, a group with mixed identities — use -f / --for to encrypt to a named set of recipients: jot put /certs/ sys/certs -a gz.age -f bob,jim jot put /.env sys/env -a gz.age -f team Each name in the comma-separated list maps to a public-key file: $JOTRECIPIENTSDIR/ .pub # default: /.config/jot/recipients/ The file contains one or more age public keys (one per line — age-keygen -y extracts a public key from a private key file, or paste a recipient's age1... string directly). A \"team\" file with multiple keys lets a single name address a group. All recipients of a file must have the same kind of key: age refuses to mix post-quantum and older keys. Decryption is unchanged: any holder of one of the recipient private keys can jot get and decrypt without flags. The -i argument to age falls through JOTAGEKEY then JOTSSHPRV as before. When -f is set, the default age/SSH key path is not used for encryption — only the named recipients are. If you also want to keep your own access, include yourself in the recipients list (-f me,bob,jim with a me.pub containing your own age public key). The recipients directory is a good fit for chezmoi — public keys aren't secrets, so a chezmoi-managed /.config/jot/recipients/ ensures all machines automatically know all named recipients."
     },
     {
       "id": 336,

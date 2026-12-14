@@ -51,19 +51,17 @@ Passwordless SSH is a prerequisite for [remote workflows](Workflows-remote) and 
 If you don't have one:
 
 ```bash
-# Ed25519 (preferred — short, fast, modern)
-ssh-keygen -t ed25519 -C "you@example.com"
-
-# RSA 4096 (fallback for older systems that don't support Ed25519)
 ssh-keygen -t rsa -b 4096 -C "you@example.com"
 ```
 
-Accept the default location (`~/.ssh/id_ed25519` or `~/.ssh/id_rsa`). Use a passphrase for interactive machines; skip it for dedicated automation hosts where an agent can't prompt.
+This project prefers RSA to Ed25519. The NSA's December 2026 advisory lists Ed25519 among the algorithms to find and replace; for more information, see [What to Make of the NSA Advisory](https://words.filippo.io/nsa-advisory/). A large quantum computer could break both kinds, so plan to move to `ssh-mldsa44-ed25519`, a post-quantum kind that needs OpenSSH 10.6 or later, when every server you sign in to accepts it.
+
+Accept the default location (`~/.ssh/id_rsa`). Use a passphrase for interactive machines; skip it for dedicated automation hosts where an agent can't prompt.
 
 On **macOS**, add the key to the system keychain so it persists across reboots:
 
 ```bash
-ssh-add --apple-use-keychain ~/.ssh/id_ed25519
+ssh-add --apple-use-keychain ~/.ssh/id_rsa
 ```
 
 Then add to `~/.ssh/config` (inside `config.d/` &mdash; see [SSH client configuration](#ssh-client-configuration)):
@@ -77,7 +75,7 @@ Host *
 On **Linux**, this project installs `ssh-agent` as a systemd user service (see [After setup: what's running](#after-setup-whats-running) below and [Shell Environment &sect; SSH agent (Linux)](Shell-Environment#ssh-agent-linux)). Once dotfiles are applied, the agent starts automatically at login — no `eval "$(ssh-agent -s)"` needed. Add keys with:
 
 ```bash
-ssh-add ~/.ssh/id_ed25519
+ssh-add ~/.ssh/id_rsa
 ```
 
 Keys stay loaded until logout.
@@ -100,15 +98,15 @@ To use the same identity from multiple machines (e.g., laptop + desktop), copy t
 
 ```bash
 # From machine A to machine B
-scp ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub user@machineB:~/.ssh/
+scp ~/.ssh/id_rsa ~/.ssh/id_rsa.pub user@machineB:~/.ssh/
 ```
 
 Then set permissions on machine B:
 
 ```bash
 chmod 700 ~/.ssh
-chmod 600 ~/.ssh/id_ed25519
-chmod 644 ~/.ssh/id_ed25519.pub
+chmod 600 ~/.ssh/id_rsa
+chmod 644 ~/.ssh/id_rsa.pub
 ```
 
 Alternatively, generate a separate key pair on each machine and add all public keys to GitHub &mdash; chezmoi will distribute them to `authorized_keys` on every managed host.
@@ -194,7 +192,7 @@ Add host-specific settings in `~/.ssh/config.d/` (one file per host or group):
 Host srv1
   HostName 192.168.1.10
   User eugene
-  IdentityFile ~/.ssh/id_ed25519
+  IdentityFile ~/.ssh/id_rsa
 
 Host srv2
   HostName 192.168.1.11
@@ -233,7 +231,7 @@ bootstrap-dotfiles --from-jot sys/myhost
 
 Pre-flight requires:
 - `~/.env` — AWS credentials (S3 access).
-- `~/.ssh/age.key` (or any of `~/.ssh/id_ed25519`, `~/.ssh/id_rsa`, `~/.ssh/id_ecdsa`) — decryption key for the bundle.
+- `~/.ssh/age.key` (or any of `~/.ssh/id_rsa`, `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa`) — decryption key for the bundle.
 
 These two files are the irreducible "chicken-and-egg" — they must arrive on the new machine via USB, a password manager, or `scp` from a reachable host before `--from-jot` can do anything. See [Jot &sect; Bootstrap sequence](jot#bootstrap-sequence).
 
