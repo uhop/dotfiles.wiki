@@ -233,7 +233,7 @@ mount-raid server-name
 | `-v, --version` | Show version |
 | `-h, --help` | Show help |
 
-Requires `sudo`. Uses `hard,timeo=600,rsize=1048576,wsize=1048576` mount options.
+Requires `sudo`. Creates the mount point if it does not exist. Uses `hard,timeo=600,rsize=1048576,wsize=1048576` mount options. On Linux, it needs the NFS client, which this project installs with `apt` or `dnf`.
 
 ## Bootstrap helpers
 
