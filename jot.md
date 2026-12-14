@@ -15,7 +15,7 @@ jot delete notes.md.gz.age     # Delete file
 jot rename old.md new.md       # Rename file
 ```
 
-If no arguments are provided, `jot` lists available files. If only one argument is provided, `jot` edits that file. Commands `edit`, `get`, and `rename` treat their 1st argument as a prefix unless `--exact` is specified.
+If no arguments are provided, `jot` lists available files. If only one argument is provided, `jot` edits that file. Commands `edit`, `get`, and `rename` treat their 1st argument as a prefix unless `--exact` is specified. Only `edit` creates a file that doesn't exist: `get`, `delete`, and `rename` report an error.
 
 ## Commands
 
@@ -33,8 +33,8 @@ If no arguments are provided, `jot` lists available files. If only one argument 
 | Option | Description |
 |---|---|
 | `-x, --exact` | Exact file name match (no prefix search) |
-| `-y, --yes` | Create new file without confirmation |
-| `-n, --no` | Don't create new file |
+| `-y, --yes` | Don't ask: `edit` creates a new file, and `put` and `rename` replace an existing one |
+| `-n, --no` | Don't create a new file or replace an existing one |
 | `-a, --as <chain>` | Codec chain to apply on `put` (e.g. `gz.age`); `tar` auto-prepended for directories |
 | `-f, --for <names>` | Encrypt to named recipients (comma-separated); see [Multi-recipient encryption](#multi-recipient-encryption) |
 | `-v, --version` | Show version |

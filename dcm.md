@@ -123,6 +123,10 @@ A stack with a `daily.sh` or `weekly.sh` runs its script even when nothing is ru
 
 The state before the update carries the crash signal. A container that was restarting, crashed, unhealthy, or restarted by the daemon in the last 24 hours is reported as `before update: ...` and fails the stack's section even when the update fixes it, so one daily mail names it. The state after `up -d` cannot tell a clean start from a crash a second later, and Compose's `--wait` is satisfied at once by a service without a healthcheck, so `dcm` relies on neither.
 
+## A pull that fails
+
+A registry can refuse a pull (`toomanyrequests`) or time out, and work again seconds later. When `docker compose pull` fails, `dcm` tries again after 5 seconds, then once more after 15 seconds. If the third try fails, the stack keeps running as it was, and its section fails. An image that can't be pulled at all, such as one that needs a sign-in, therefore takes at least 20 seconds longer to report. Ctrl-C ends the pull at once.
+
 ## AppArmor recovery
 
 On Linux, if a Docker operation fails with an AppArmor-related error (`permission denied` / `cannot kill container`), `dcm` automatically runs `sudo aa-remove-unknown` and retries once. This is the *fail-safe* path; the *eager* path is `upd`/`cln` detecting an AppArmor upgrade and running `aa-remove-unknown` immediately, before docker has a chance to fail. Both paths are described under [Playbash Server Management](Playbash-Server-Management).

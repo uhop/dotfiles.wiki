@@ -21,6 +21,16 @@ playbash run all daily
 playbash run @self daily
 ```
 
+When a step fails, the summary names its section, and the name says what kind it is:
+
+| Section                | What failed                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `chezmoi`              | `chezmoi update`                                                                                  |
+| `claude-config`        | `claude-config-update`                                                                            |
+| `docker/STACK`         | The Docker Compose stack in `~/servers/STACK`                                                     |
+| `updates/NAME`         | One of `upd`'s steps, such as `updates/apt`, `updates/snap`, `updates/flatpak`, or `updates/brew` |
+| `updates/cleanup/NAME` | One of `cln`'s steps in a weekly run; in `playbash-clean` it is `cleanup/NAME`                    |
+
 You can also run `playbash-daily` by hand on a host. Its events then print to the terminal.
 
 When a change to the dotfiles adds a system package, `chezmoi update` needs a password to install it, and a host stops with `needs sudo`. For that run, add `--sudo`:
