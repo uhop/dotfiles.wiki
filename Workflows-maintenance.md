@@ -12,6 +12,8 @@ upd
 
 This runs `apt` (or `dnf`), `snap`, `flatpak`, `brew`, `bun`, and tmux plugins. After updating, it scans for docker-related and AppArmor upgrades and surfaces reboot recommendations.
 
+On a Mac, when `upd` or the terminal greeting says that a macOS update is waiting, install it with `macos-update`, which restarts the Mac. A plain `reboot` most likely leaves the update waiting. For more information, see [macos-update](Utilities#macos-update).
+
 | Variant | What it does |
 |---------|--------------|
 | `upd` | Update everything. |

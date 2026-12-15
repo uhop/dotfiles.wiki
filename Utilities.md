@@ -64,7 +64,7 @@ upd [options]
 - `dnf upgrade` (Red Hat-like)
 - `snap refresh` (Debian)
 - `flatpak update`
-- `softwareupdate` (macOS)
+- `softwareupdate` (macOS): the updates that need no restart
 - `mas upgrade` (macOS)
 - `brew update` + `brew upgrade`
 - tmux plugins (via TPM)
@@ -72,7 +72,23 @@ upd [options]
 
 On Debian, after updating, scans the apt history for docker-related upgrades, AppArmor upgrades, and `/run/reboot-required`, then surfaces structured warnings via [`maintenance.sh`](Playbash-Server-Management) (printed locally; also written to `$PLAYBASH_REPORT` when run under `playbash`). With `-r`, a detected `docker-ce`/`containerd`/`docker-buildx-plugin`/`docker-compose-plugin` upgrade triggers `sudo systemctl restart containerd && sudo systemctl restart docker` (both whitelisted in `/etc/sudoers.d/chezmoi`, or in `doas.conf` if doas is installed — see [Application Notes § passwordless privilege escalation](Application-Notes#passwordless-privilege-escalation-sudoersd-default-and-doas-opt-in)); on failure, falls back to a reboot recommendation.
 
+On a Mac, `upd` doesn't install an update that restarts it, which is usually macOS itself. It starts the download in the background, says so, and goes on. The next runs, and the terminal greeting, say that the update is waiting. To install it, run [`macos-update`](#macos-update).
+
 Use `upd -c` to run a full update followed by cleanup (equivalent to running `upd` then `cln`).
+
+### macos-update
+
+Install the waiting macOS update and restart the Mac. It takes the place of `reboot`, which most likely skips the update: macOS applies it as it logs you out.
+
+From another machine, give it a terminal:
+
+```bash
+ssh -t HOST macos-update
+```
+
+Replace `HOST` with the Mac's name. The script names the update, asks for your password there, and checks it. Then macOS downloads whatever is missing, prepares the update, and restarts. That can take 15 minutes, and you don't have to wait for it.
+
+It needs a Mac with Apple silicon and an account that owns the startup disk. When several updates are waiting, the script lists them and stops; run the command that it prints for the one you want.
 
 ### cln
 

@@ -184,7 +184,7 @@ A related symptom on the client: with `ControlMaster auto` in `~/.ssh/config`, a
 
 ### Unlock FileVault over `ssh` after a restart
 
-With FileVault on, a restarted Mac answers nothing over the network until someone unlocks its disk, and macOS updates restart it. The `ssh` unlock below is the option for a restart nobody is there for.
+With FileVault on, a restarted Mac answers nothing over the network until someone unlocks its disk. The restart of a macOS update can be an exception: the update from macOS 27.2.1 to 27.3, installed with [`macos-update`](Utilities#macos-update)'s command, came back by itself. The `ssh` unlock below is the option for a restart nobody is there for.
 
 On Apple silicon with macOS 26 or later and Remote Login on, you can unlock it from another machine with your macOS account password (`box` stands for the Mac's host name):
 

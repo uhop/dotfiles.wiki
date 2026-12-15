@@ -732,7 +732,7 @@
       "title": "Platform Notes",
       "heading": "Unlock FileVault over ssh after a restart",
       "anchor": "unlock-filevault-over-ssh-after-a-restart",
-      "text": "With FileVault on, a restarted Mac answers nothing over the network until someone unlocks its disk, and macOS updates restart it. The ssh unlock below is the option for a restart nobody is there for. On Apple silicon with macOS 26 or later and Remote Login on, you can unlock it from another machine with your macOS account password (box stands for the Mac's host name): ssh box Until the unlock, /etc/ssh and /.ssh sit on the locked data volume, so the server accepts only a password: keys don't work, and PasswordAuthentication no doesn't apply. After the password, the connection closes while macOS mounts the data volume and starts its services; then ssh works as usual, with keys. playbash and anything else that runs ssh with BatchMode=yes can't unlock. For more information, see man applesshandfilevault. Not yet tried in practice (October 2026). The host key that the server shows before the unlock is unverified. A third-party unlock tool, fv-ssh-unlock, checks it against the booted Mac's key, which suggests they're the same. If ssh reports a changed host key at this step, compare it with the fingerprint recorded on the booted Mac before you type the password: ssh-keygen -lf /etc/ssh/sshhosted25519key.pub For a restart you start yourself, sudo fdesetup authrestart restarts and skips the unlock once. Until then, the unlock key stays in memory, which weakens FileVault's protection (see man fdesetup)."
+      "text": "With FileVault on, a restarted Mac answers nothing over the network until someone unlocks its disk. The restart of a macOS update can be an exception: the update from macOS 27.2.1 to 27.3, installed with macos-update's command, came back by itself. The ssh unlock below is the option for a restart nobody is there for. On Apple silicon with macOS 26 or later and Remote Login on, you can unlock it from another machine with your macOS account password (box stands for the Mac's host name): ssh box Until the unlock, /etc/ssh and /.ssh sit on the locked data volume, so the server accepts only a password: keys don't work, and PasswordAuthentication no doesn't apply. After the password, the connection closes while macOS mounts the data volume and starts its services; then ssh works as usual, with keys. playbash and anything else that runs ssh with BatchMode=yes can't unlock. For more information, see man applesshandfilevault. Not yet tried in practice (October 2026). The host key that the server shows before the unlock is unverified. A third-party unlock tool, fv-ssh-unlock, checks it against the booted Mac's key, which suggests they're the same. If ssh reports a changed host key at this step, compare it with the fingerprint recorded on the booted Mac before you type the password: ssh-keygen -lf /etc/ssh/sshhosted25519key.pub For a restart you start yourself, sudo fdesetup authrestart restarts and skips the unlock once. Until then, the unlock key stays in memory, which weakens FileVault's protection (see man fdesetup)."
     },
     {
       "id": 91,
@@ -1468,10 +1468,18 @@
       "title": "Utilities",
       "heading": "upd",
       "anchor": "upd",
-      "text": "Update software with all available package managers. Usage: upd [options] Options: Option Description --- --- -c, --clean Run cln after updating -y, --yes Assume \"yes\" to all prompts -r, --restart-services After a docker-ce upgrade, restart containerd + docker instead of asking for a full reboot -v, --version Show version -h, --help Show help What it updates (platform-dependent): apt update + apt upgrade (Debian) dnf upgrade (Red Hat-like) snap refresh (Debian) flatpak update softwareupdate (macOS) mas upgrade (macOS) brew update + brew upgrade tmux plugins (via TPM) bun upgrade On Debian, after updating, scans the apt history for docker-related upgrades, AppArmor upgrades, and /run/reboot-required, then surfaces structured warnings via maintenance.sh (printed locally; also written to $PLAYBASHREPORT when run under playbash). With -r, a detected docker-ce/containerd/docker-buildx-plugin/docker-compose-plugin upgrade triggers sudo systemctl restart containerd && sudo systemctl restart docker (both whitelisted in /etc/sudoers.d/chezmoi, or in doas.conf if doas is installed — see Application Notes § passwordless privilege escalation); on failure, falls back to a reboot recommendation. Use upd -c to run a full update followed by cleanup (equivalent to running upd then cln)."
+      "text": "Update software with all available package managers. Usage: upd [options] Options: Option Description --- --- -c, --clean Run cln after updating -y, --yes Assume \"yes\" to all prompts -r, --restart-services After a docker-ce upgrade, restart containerd + docker instead of asking for a full reboot -v, --version Show version -h, --help Show help What it updates (platform-dependent): apt update + apt upgrade (Debian) dnf upgrade (Red Hat-like) snap refresh (Debian) flatpak update softwareupdate (macOS): the updates that need no restart mas upgrade (macOS) brew update + brew upgrade tmux plugins (via TPM) bun upgrade On Debian, after updating, scans the apt history for docker-related upgrades, AppArmor upgrades, and /run/reboot-required, then surfaces structured warnings via maintenance.sh (printed locally; also written to $PLAYBASHREPORT when run under playbash). With -r, a detected docker-ce/containerd/docker-buildx-plugin/docker-compose-plugin upgrade triggers sudo systemctl restart containerd && sudo systemctl restart docker (both whitelisted in /etc/sudoers.d/chezmoi, or in doas.conf if doas is installed — see Application Notes § passwordless privilege escalation); on failure, falls back to a reboot recommendation. On a Mac, upd doesn't install an update that restarts it, which is usually macOS itself. It starts the download in the background, says so, and goes on. The next runs, and the terminal greeting, say that the update is waiting. To install it, run macos-update. Use upd -c to run a full update followed by cleanup (equivalent to running upd then cln)."
     },
     {
       "id": 183,
+      "page": "Utilities",
+      "title": "Utilities",
+      "heading": "macos-update",
+      "anchor": "macos-update",
+      "text": "Install the waiting macOS update and restart the Mac. It takes the place of reboot, which most likely skips the update: macOS applies it as it logs you out. From another machine, give it a terminal: ssh -t HOST macos-update Replace HOST with the Mac's name. The script names the update, asks for your password there, and checks it. Then macOS downloads whatever is missing, prepares the update, and restarts. That can take 15 minutes, and you don't have to wait for it. It needs a Mac with Apple silicon and an account that owns the startup disk. When several updates are waiting, the script lists them and stops; run the command that it prints for the one you want."
+    },
+    {
+      "id": 184,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "cln",
@@ -1479,7 +1487,7 @@
       "text": "Clean unused versions and caches of software. Usage: cln [options] Options: Option Description --- --- -y, --yes Assume \"yes\" to all prompts -v, --version Show version -h, --help Show help What it cleans (platform-dependent): apt autoremove + apt autoclean (Debian) dnf autoremove + dnf clean all (Red Hat-like) flatpak uninstall --unused brew autoremove + brew cleanup --prune=all --scrub docker system prune -a Node.js: updates major versions via update-node-versions, trims old minor versions via trim-node-versions"
     },
     {
-      "id": 184,
+      "id": 185,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "update-dependencies",
@@ -1487,7 +1495,7 @@
       "text": "Clone or update the options.bash library. If /.local/share/libs/scripts exists, pulls the latest changes. Otherwise, clones it as a sparse worktree (only .sh and README.md). Usage: update-dependencies"
     },
     {
-      "id": 185,
+      "id": 186,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "update-node-versions",
@@ -1495,7 +1503,7 @@
       "text": "Install the latest minor for every Node major that nvm has installed — nvm install per major, oldest to newest. Runs nvm in-process (bash sources nvm.sh directly). -n, --dry-run previews the nvm calls."
     },
     {
-      "id": 186,
+      "id": 187,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "trim-node-versions",
@@ -1503,7 +1511,7 @@
       "text": "Keep the newest minor of every installed Node major and nvm uninstall the rest, switching away first when the current version is being removed. Runs nvm in-process, so the nvm use actually persists for the following uninstall — the failure mode the previous Node implementation hit on macOS (a Node script cannot switch away from, or prune, the Node version executing it). -n, --dry-run previews the nvm calls. Both tools were converted from JS to bash on 2026-07-11; the /.local/share/utils/ JS helpers (comp.js, semver.js, nvm.js) retired with them."
     },
     {
-      "id": 187,
+      "id": 188,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "ollama-sync",
@@ -1511,7 +1519,7 @@
       "text": "Update all installed ollama models by pulling the latest version of each. Usage: ollama-sync [options] Options: Option Description --- --- -v, --version Show version -h, --help Show help"
     },
     {
-      "id": 188,
+      "id": 189,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "dcm",
@@ -1519,7 +1527,7 @@
       "text": "Manage Docker Compose setups with automatic AppArmor recovery on Linux. See dcm for full documentation."
     },
     {
-      "id": 189,
+      "id": 190,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "flatpak-install",
@@ -1527,7 +1535,7 @@
       "text": "Install flatpak packages, dispatching between --system and --user scopes. Dedups across scopes, prefers system install when the managed polkit rule is in play (SSH-safe) or when passwordless sudo is available, falls back to user install for non-sudoers. See flatpak-install for full documentation."
     },
     {
-      "id": 190,
+      "id": 191,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "clean-completions",
@@ -1535,7 +1543,7 @@
       "text": "Remove bash completion files generated by options.bash. Mostly useful when iterating on a script's option set: stale completions can suggest flags that no longer exist. Usage: clean-completions Multi-host orchestration of upd, cln, dcm, dcms, and friends is handled by playbash — see Playbash Server Management."
     },
     {
-      "id": 191,
+      "id": 192,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "setup-periodic",
@@ -1543,7 +1551,7 @@
       "text": "Set up periodic scheduled tasks using systemd timers (Linux) or launchd system daemons (macOS). See setup-periodic for full documentation, schedule syntax, and notification wrappers."
     },
     {
-      "id": 192,
+      "id": 193,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "File operations",
@@ -1551,7 +1559,7 @@
       "text": "File operations"
     },
     {
-      "id": 193,
+      "id": 194,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "imop",
@@ -1559,7 +1567,7 @@
       "text": "Optimize and convert images for the web. Automatically selects the best available tool for each format with fallback chains. See imop for full documentation, supported formats, and tool preference chains."
     },
     {
-      "id": 194,
+      "id": 195,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "cxop",
@@ -1567,7 +1575,7 @@
       "text": "Pre-compress files into .gz/.br/.zst siblings for HTTP Accept-Encoding content negotiation. Negative-list file selection with a size-check safety net; decompression pairs with arx. See cxop for full documentation, codec tools, and deploy-pipeline integration."
     },
     {
-      "id": 195,
+      "id": 196,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "cdn-inv",
@@ -1575,7 +1583,7 @@
       "text": "CloudFront invalidation CLI. Thin bash wrapper over aws cloudfront — cdn-inv list, cdn-inv find (alias → distribution ID), cdn-inv invalidate [paths...] with built-in completion-wait. Profile via AWSPROFILE=X cdn-inv .... See cdn-inv for full usage and deploy-chain integration."
     },
     {
-      "id": 196,
+      "id": 197,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "ghmeta",
@@ -1583,7 +1591,7 @@
       "text": "Sync package.json metadata with the GitHub repo: description ↔ About, keywords ↔ topics. ghmeta pushes (default; whole-set topic replace with normalization), ghmeta pull copies GitHub → package.json; -n previews either direction. See ghmeta for full usage and topic normalization rules."
     },
     {
-      "id": 197,
+      "id": 198,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "arx",
@@ -1591,7 +1599,7 @@
       "text": "View and extract archives of various types. Handles compression and archive formats automatically. See arx for full documentation and supported formats."
     },
     {
-      "id": 198,
+      "id": 199,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "jot",
@@ -1599,7 +1607,7 @@
       "text": "Encrypted notes editor using AWS S3 as storage. Files are decoded by extension. See jot for full documentation, environment variables, and supported codecs."
     },
     {
-      "id": 199,
+      "id": 200,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "jot-bundle / jot-deploy",
@@ -1607,7 +1615,7 @@
       "text": "Manifest-driven helpers for collecting a defined set of system files and reinstalling them on another machine via jot. jot-bundle gathers and uploads; jot-deploy is dry-run by default with --apply to install. See Jot § Bundle helpers."
     },
     {
-      "id": 200,
+      "id": 201,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "Directory operations",
@@ -1615,7 +1623,7 @@
       "text": "Directory operations"
     },
     {
-      "id": 201,
+      "id": 202,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "goup",
@@ -1623,7 +1631,7 @@
       "text": "Run a command in the current directory and each parent directory up to /. Usage: goup \"make test\" goup \"ls package.json 2>/dev/null && npm test\" Options: Option Description --- --- -v, --version Show version -h, --help Show help The working directory is restored after execution completes."
     },
     {
-      "id": 202,
+      "id": 203,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "mount-raid",
@@ -1631,7 +1639,7 @@
       "text": "Mount a remote NFS filesystem as /media/raid (Linux) or /Volumes/raid (macOS). Usage: mount-raid server-name Options: Option Description --- --- -v, --version Show version -h, --help Show help Requires sudo. Creates the mount point if it does not exist. Uses hard,timeo=600,rsize=1048576,wsize=1048576 mount options. On Linux, it needs the NFS client, which this project installs with apt or dnf."
     },
     {
-      "id": 203,
+      "id": 204,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "Bootstrap helpers",
@@ -1639,7 +1647,7 @@
       "text": "Bootstrap helpers"
     },
     {
-      "id": 204,
+      "id": 205,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "bootstrap-remote",
@@ -1647,7 +1655,7 @@
       "text": "Set up SSH access to a vanilla remote host: copy your public key and harden sshdconfig. Usage: bootstrap-remote newhost # dry-run (shows what would happen) bootstrap-remote newhost --apply # execute for real bootstrap-remote newhost --apply --skip-harden # key only, no hardening Options: Option Description --- --- --apply Execute commands (default: dry-run) --skip-copy-key Skip SSH key distribution --skip-harden Skip sshdconfig hardening -k, --key Public key to copy (default: auto-detect) Hardening sets PasswordAuthentication no and PermitRootLogin no, then verifies access. Rolls back automatically on failure. See Setting Up a New Machine."
     },
     {
-      "id": 205,
+      "id": 206,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "bootstrap-dotfiles",
@@ -1655,7 +1663,7 @@
       "text": "Thin wrapper over install.sh. Runs the curl-pipe entry point remotely over SSH or locally with an optional jot-deploy tail. Usage: Remote: SSH + curl-pipe. Runs install.sh --yes on newhost. bootstrap-dotfiles newhost Local self-bootstrap + pull secrets from S3 via jot-deploy. bootstrap-dotfiles --from-jot my-bundle-prefix Options: Option Description --- --- --github-user GitHub user owning the dotfiles repo (default: $GITHUBUSERNAME or uhop) --branch Branch of the dotfiles repo to fetch install.sh from (default: main) --from-jot Self-bootstrap locally; run jot-deploy after chezmoi apply The actual OS-specific logic — prereqs, Homebrew, chezmoi init — lives in install.sh at the repo root. bootstrap-dotfiles owns only the surrounding flow (SSH reachability check, jot pre-flight, jot-deploy tail). See also the curl-pipe option for bootstrapping without an operator machine."
     },
     {
-      "id": 206,
+      "id": 207,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "Git helpers",
@@ -1663,7 +1671,7 @@
       "text": "Git helpers"
     },
     {
-      "id": 207,
+      "id": 208,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "gpurr",
@@ -1671,7 +1679,7 @@
       "text": "Pull the current repo with submodule recursion, then pull the main branch in each submodule. gpurr"
     },
     {
-      "id": 208,
+      "id": 209,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "gpwiki",
@@ -1679,7 +1687,7 @@
       "text": "Pull the current repo, then pull the main branch in wiki/ if it exists. gpwiki"
     },
     {
-      "id": 209,
+      "id": 210,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "git-br",
@@ -1687,7 +1695,7 @@
       "text": "Pretty-formatted git branch showing branch name, subject, relative date, and author. git br # local branches git br --all # all branches"
     },
     {
-      "id": 210,
+      "id": 211,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "git-brr",
@@ -1695,7 +1703,7 @@
       "text": "Remote branches sorted by committer date (most recent first). git brr"
     },
     {
-      "id": 211,
+      "id": 212,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "git-bs",
@@ -1703,7 +1711,7 @@
       "text": "Branch list sorted by author date in columnar format (date, author, branch, subject). git bs # local branches git bs --all # all branches"
     },
     {
-      "id": 212,
+      "id": 213,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "git-mbs",
@@ -1711,7 +1719,7 @@
       "text": "Filter git-bs --all to show only branches by the current git user. git mbs"
     },
     {
-      "id": 213,
+      "id": 214,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "git-pull-main",
@@ -1719,7 +1727,7 @@
       "text": "Auto-detect the default branch from origin, checkout, and pull it. git pull-main"
     },
     {
-      "id": 214,
+      "id": 215,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "git-super-clean",
@@ -1727,7 +1735,7 @@
       "text": "Hard reset and deep clean: git reset --hard followed by git clean --force -d -x. git super-clean Warning: This removes all untracked files and directories, including ignored ones."
     },
     {
-      "id": 215,
+      "id": 216,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "Node.js helpers",
@@ -1735,7 +1743,7 @@
       "text": "These utilities run on Bun and manage Node.js versions installed via nvm."
     },
     {
-      "id": 216,
+      "id": 217,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "update-node-versions.js",
@@ -1743,7 +1751,7 @@
       "text": "Update each installed major Node.js version to its latest release. For example, if Node 18.15.0 and 20.10.0 are installed, it runs nvm install 18 and nvm install 20 to get the latest patch versions. update-node-versions.js"
     },
     {
-      "id": 217,
+      "id": 218,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "trim-node-versions.js",
@@ -1751,7 +1759,7 @@
       "text": "Remove old minor/patch versions of Node.js, keeping only the latest version per major. For example, if both 20.10.0 and 20.11.0 are installed, it removes 20.10.0. trim-node-versions.js"
     },
     {
-      "id": 218,
+      "id": 219,
       "page": "Utilities",
       "title": "Utilities",
       "heading": "Supporting modules",
@@ -1759,7 +1767,7 @@
       "text": "Modules live in /.local/share/utils/: comp.js — Sorting comparator and less-function adapters (adaptLess, compareNumbers, compareStrings, adaptReverse) semver.js — Semver parsing and comparison (getVersion, compareVersions, toVersionString) nvm.js — nvm integration (runNvm, getNodeVersions)"
     },
     {
-      "id": 219,
+      "id": 220,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Workflows: general",
@@ -1767,7 +1775,7 @@
       "text": "Everyday workflows provided by this project. For git-specific workflows see Workflows: git. For remote access see Workflows: remote. For system maintenance see Workflows: maintenance. For the full alias and function reference see Shell Environment."
     },
     {
-      "id": 220,
+      "id": 221,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Terminal setup",
@@ -1775,7 +1783,7 @@
       "text": "The primary environment is Ghostty with tmux. The backup is Kitty with tmux. Both emulators are configured by this project (/.config/ghostty/, /.config/kitty/). tmux configuration lives in /.config/tmux/ with plugin management via TPM. See Application Notes for tmux plugin installation and Kitty-specific setup."
     },
     {
-      "id": 221,
+      "id": 222,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "CLI editing",
@@ -1783,7 +1791,7 @@
       "text": "The shell uses fzf for fuzzy finding everywhere: Ctrl+R — search command history (with preview; pet snippets are accessible via Alt+s when pet is installed). Ctrl+T — insert a file path from the current tree. Alt+C — cd into a subdirectory. Standard readline keys work as expected: Left / Right , Home / End , Backspace / Delete . Clipboard: Ctrl+Shift+C to copy, Ctrl+Shift+V to paste. Inside tmux, selecting text copies it automatically."
     },
     {
-      "id": 222,
+      "id": 223,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Navigating the file tree",
@@ -1791,7 +1799,7 @@
       "text": "Navigation uses zoxide (z), which learns from your cd history and jumps to the best match: Command What it does --------- -------------- z foo Jump to the most-used directory matching foo. .. Go up one level (z ..). ... Go up two levels. ...., .4, .5 go further. up N Go up exactly N levels. zl foo Jump to a directory and list its contents. zp foo Jump like z foo, keeping where you were on the directory stack (pushd). zdirs Pick a directory from the stack with fzf and go there; Ctrl-R rotates, Ctrl-D or Backspace drops, Esc closes. zpop Go back to the previous directory on the stack (popd)."
     },
     {
-      "id": 223,
+      "id": 224,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Working with files and directories",
@@ -1799,7 +1807,7 @@
       "text": "mkdir creates intermediate directories by default (-pv). mkz (alias mkcd) creates a directory and jumps into it in one step: mkz new-project The default editor is Micro (mic), set via EDITOR and VISUAL. Any program that honors those variables — git commit, sudoedit, crontab -e — opens Micro automatically. Copy, move, and delete have safety nets: cp and mv are interactive and verbose; rm prompts before bulk deletes and protects /. For large transfers, rsync-based aliases show a progress bar: Alias Description ------- ------------- rcp rsync copy with aggregate progress bar. rmv rsync move with aggregate progress bar (removes source). rup Recursive update (skip newer files at destination). rsy Recursive sync (update + delete files absent from source)."
     },
     {
-      "id": 224,
+      "id": 225,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Searching",
@@ -1807,7 +1815,7 @@
       "text": "Searching"
     },
     {
-      "id": 225,
+      "id": 226,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Code search",
@@ -1815,7 +1823,7 @@
       "text": "rg (ripgrep) is the primary tool for searching file contents. It respects .gitignore, skips binary files, and is fast on large trees: rg \"TODO\" # search all files rg \"TODO\" src/ # search within src/ rg -t js \"import\" # search only JavaScript files rg -i \"error\" --glob \".log\" # case-insensitive, only .log files For interactive filtering of ripgrep results, pipe through fzf: rg \"pattern\" | fzf gre is a simpler recursive grep that excludes common junk directories (nodemodules, .git, venv, dist, build). Useful when you want basic grep syntax without learning ripgrep flags: gre \"pattern\" . gre -l \"TODO\" src/ # list files only where combines find + grep with file-type filtering via glob patterns: where \"TODO\" # search all files in current dir where \"import\" \"src/.js\" # search only .js files under src/ where \"class\" \".py\" # search Python files"
     },
     {
-      "id": 226,
+      "id": 227,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Finding files",
@@ -1823,7 +1831,7 @@
       "text": "fd is the primary tool for finding files by name. Like ripgrep, it respects .gitignore and is fast: fd \"config\" # find files matching \"config\" fd -e json # find all .json files fd -H \".env\" # include hidden files"
     },
     {
-      "id": 227,
+      "id": 228,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Searching upward",
@@ -1831,7 +1839,7 @@
       "text": "Three commands search the current directory and each parent up to / (or $HOME with -h). Useful for finding config files (.env, package.json, Makefile) from anywhere in a project tree: Command Backend Example --------- --------- --------- upfind find upfind -name \"Makefile\" upfd fd upfd Makefile upsearch fd (glob + hidden) upsearch \".env\" upsearch \"package.json\" # find nearest package.json above upfd -h Makefile # stop at $HOME instead of /"
     },
     {
-      "id": 228,
+      "id": 229,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Git-aware fuzzy search (fzf-git)",
@@ -1839,7 +1847,7 @@
       "text": "Inside a git repository, Ctrl+G followed by a second key opens an fzf picker for git objects: Keys What it searches ------ ----------------- Ctrl+G F Modified/tracked files Ctrl+G B Branches Ctrl+G T Tags Ctrl+G H Commit hashes (log) Ctrl+G R Remotes Ctrl+G S Stashes Selected items are inserted at the cursor. See fzf-git.sh for the full list."
     },
     {
-      "id": 229,
+      "id": 230,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Which search tool when?",
@@ -1847,7 +1855,7 @@
       "text": "Situation Tool ----------- ------ Search file contents in a project rg (fastest, respects .gitignore) Interactive content search rg … \\ fzf Recursive grep without learning new syntax gre Search specific file types by glob where \"pattern\" \".ext\" Find a file by name fd Find a config file somewhere above you upsearch or upfind Browse git objects interactively Ctrl+G (fzf-git)"
     },
     {
-      "id": 230,
+      "id": 231,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "File managers",
@@ -1855,7 +1863,7 @@
       "text": "Three terminal file managers are available: Command Tool Best for --------- ------ ---------- mc Midnight Commander Two-pane file operations, bulk rename, FTP/SFTP yazi Yazi Fast navigation with image preview, vim-like keys br Broot Fuzzy tree search, quick navigation in deep trees"
     },
     {
-      "id": 231,
+      "id": 232,
       "page": "Workflows-general",
       "title": "Workflows: general",
       "heading": "Getting help",
@@ -1863,7 +1871,7 @@
       "text": "Three tools for quick command references: Command What it is --------- ------------ help (aliased to tldr) Community-maintained cheat sheets with common usage examples. cheat Personal and community cheat sheets, editable. pet Snippet manager — save, search, and replay commands. Ctrl+x Ctrl+r to search."
     },
     {
-      "id": 232,
+      "id": 233,
       "page": "Workflows-git",
       "title": "Workflows: git",
       "heading": "Workflows: git",
@@ -1871,7 +1879,7 @@
       "text": "See Git Configuration for aliases, pretty formats, and diff viewers (delta + difftastic). See Shell Environment § Git shell aliases for the full alias table with completions."
     },
     {
-      "id": 233,
+      "id": 234,
       "page": "Workflows-git",
       "title": "Workflows: git",
       "heading": "Interactive git",
@@ -1879,7 +1887,7 @@
       "text": "For rarely used commands and anything requiring a code review, interactive tools work best. gg (git-gui) — review files before commit, create a commit, create a branch. gk (gitk --all) — project commit history, branches, tags. Individual file/folder commit history. lzg (lazygit) — TUI alternative, similar to git-gui but in a terminal. git ls — CLI commit log with tags and branches. CLI counterpart to gk. All three GUI/TUI tools are installed by this project by default."
     },
     {
-      "id": 234,
+      "id": 235,
       "page": "Workflows-git",
       "title": "Workflows: git",
       "heading": "Working on features",
@@ -1887,7 +1895,7 @@
       "text": "Day-to-day feature-branch work uses a small set of shell aliases (gcob, gpush, gpull, gsw, gme, gst). Each wraps a git command with colored output and tab-completable branch names — see the alias table for details. Typical feature-branch lifecycle: create a feature branch and switch to it gcob feature-branch work on code, review changes with gg or lzg, commit gpush switch back to the main branch and update it gsw gpull switch back to the feature branch (name is tab-completable) gsw feature-branch merge the latest main into the feature branch gme gpush when the feature is ready, merge it back to main gsw gme feature-branch gpush optionally tag the release git tag 1.2.3 gpush --tags"
     },
     {
-      "id": 235,
+      "id": 236,
       "page": "Workflows-git",
       "title": "Workflows: git",
       "heading": "Managing branches",
@@ -1895,7 +1903,7 @@
       "text": "gbr wraps git branch with tab completion. git br is an enhanced branch inspector that shows subject, date, and author. list local branches gbr list with enhanced formatting (subject, date, author) git br list all branches (local + remote) with enhanced formatting git br -a delete a merged branch (tab-completable) gbr -d feature-branch force-delete an unmerged branch gbr -D experiment rename a branch gbr -m old-name new-name For more branch views see Git Configuration § Custom git commands: git brr (remote branches by date), git bs (tabular format), git mbs (your branches only)."
     },
     {
-      "id": 236,
+      "id": 237,
       "page": "Workflows-git",
       "title": "Workflows: git",
       "heading": "Working with submodules",
@@ -1903,7 +1911,7 @@
       "text": "Many projects in this setup include associated GitHub wikis or other repositories as submodules. Two helpers keep them in sync: Alias Description ------- ------------- gpurr Pull the current repo and all its submodules, then check out and pull the main branch in each submodule. gpwiki Same as gpurr, but limited to submodules in directories called wiki or externalwiki."
     },
     {
-      "id": 237,
+      "id": 238,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Workflows: maintenance",
@@ -1911,15 +1919,15 @@
       "text": "Keeping systems up to date and healthy. For detailed command options see Utilities. For multi-host orchestration see Playbash Server Management. For periodic task scheduling see Scheduled maintenance below."
     },
     {
-      "id": 238,
+      "id": 239,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Updating software",
       "anchor": "updating-software",
-      "text": "A single command updates all package managers on the current machine: upd This runs apt (or dnf), snap, flatpak, brew, bun, and tmux plugins. After updating, it scans for docker-related and AppArmor upgrades and surfaces reboot recommendations. Variant What it does --------- -------------- upd Update everything. upd -c Update, then clean up (runs cln afterward). upd -r Restart containerd + docker instead of recommending a reboot after a docker-ce upgrade. upd -cy Update, clean up, assume \"yes\" to all prompts (non-interactive, used by playbash)."
+      "text": "A single command updates all package managers on the current machine: upd This runs apt (or dnf), snap, flatpak, brew, bun, and tmux plugins. After updating, it scans for docker-related and AppArmor upgrades and surfaces reboot recommendations. On a Mac, when upd or the terminal greeting says that a macOS update is waiting, install it with macos-update, which restarts the Mac. A plain reboot most likely leaves the update waiting. For more information, see macos-update. Variant What it does --------- -------------- upd Update everything. upd -c Update, then clean up (runs cln afterward). upd -r Restart containerd + docker instead of recommending a reboot after a docker-ce upgrade. upd -cy Update, clean up, assume \"yes\" to all prompts (non-interactive, used by playbash)."
     },
     {
-      "id": 239,
+      "id": 240,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Cleaning up",
@@ -1927,7 +1935,7 @@
       "text": "cln Removes unused packages, old caches, stale Node.js versions, and dangling Docker images. Runs apt autoremove (or dnf autoremove), flatpak uninstall --unused, brew cleanup, docker system prune, and trims old Node.js minor versions."
     },
     {
-      "id": 240,
+      "id": 241,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Docker Compose stacks",
@@ -1935,7 +1943,7 @@
       "text": "Docker Compose setups live under /servers/. Each subdirectory contains a compose.yaml. Command What it does --------- -------------- dcm Update the current directory's stack (pull, recreate). Reports which images changed. dcm /servers Sweep all stacks under /servers/: refresh what is running, start nothing (see dcm). dcm status /servers Show status of all stacks. dcm down Bring down the current stack; sweeps leave it down. dcm up /servers Start every stack under /servers/, the inverse of dcm down /servers; a stack with .dcm-skip stays out. dcm prune Prune unused Docker images globally. dcms Shortcut for dcm /servers. Used by playbash-daily and playbash-weekly. lzd Open lazydocker for interactive container management. After pulling, dcm compares image digests and reports which services updated vs unchanged. After up -d, it shows a compact per-service status. On Linux, if Docker fails with an AppArmor error, dcm automatically runs sudo aa-remove-unknown and retries."
     },
     {
-      "id": 241,
+      "id": 242,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Scheduled maintenance",
@@ -1943,7 +1951,7 @@
       "text": "Daily and weekly maintenance runs automatically on always-on machines (servers, home-lab hosts). Each managed host runs its own timer — no dependence on an operator machine being up."
     },
     {
-      "id": 242,
+      "id": 243,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Setting up timers",
@@ -1951,7 +1959,7 @@
       "text": "Use setup-periodic to create systemd timers (Linux) or launchd system daemons (macOS): setup-periodic add daily \"4:00 mo-sa\" \"playbash run @self daily --report\" setup-periodic add weekly \"4:00 su\" \"playbash run @self weekly --report\" @self resolves to the local hostname and runs the playbook locally (no SSH). --report produces a plain-text summary of actionable events — the notification wrapper emails it if anything needs attention. See setup-periodic for the full schedule syntax. Prerequisites: msmtp must be installed and configured for email notifications. setup-periodic checks for sendmail and refuses to install a task if it's missing. See Msmtp for install, configuration, testing, and troubleshooting."
     },
     {
-      "id": 243,
+      "id": 244,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Fleet-wide setup",
@@ -1959,7 +1967,7 @@
       "text": "Set up all managed Linux hosts at once: playbash exec all -- setup-periodic add daily \"4:00 mo-sa\" \"playbash run @self daily --report\" playbash exec all -- setup-periodic add weekly \"4:00 su\" \"playbash run @self weekly --report\" On macOS hosts, setup-periodic needs sudo for system daemons. Set up macOS hosts individually via SSH."
     },
     {
-      "id": 244,
+      "id": 245,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Managing timers",
@@ -1967,7 +1975,7 @@
       "text": "setup-periodic list # show active periodic tasks setup-periodic remove daily # remove a task On Linux: systemctl --user list-timers for detailed status."
     },
     {
-      "id": 245,
+      "id": 246,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Hosts without chezmoi",
@@ -1975,7 +1983,7 @@
       "text": "Hosts without chezmoi (no installed playbooks, no local timers) can be maintained via operator fan-out over a group of them: setup-periodic add daily \"4:00 mo-sa\" \"playbash push unmanaged-hosts daily-script --report\" This runs on the operator machine and pushes the playbook to the targets. Requires the operator machine to be up at run time."
     },
     {
-      "id": 246,
+      "id": 247,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "How notifications work",
@@ -1983,7 +1991,7 @@
       "text": "Clean run (all ok, no actionable events): silent — no email. Failure or actionable events (reboot, stuck, errors): the notification wrapper emails a plain-text summary. Three notification paths depending on the task type: Task type Linux (systemd) macOS (launchd) ----------- ----------------- ----------------- Playbash notify-playbash wrapper notify-playbash wrapper Generic script OnFailure=email-notify@%n.service notify-on-failure wrapper"
     },
     {
-      "id": 247,
+      "id": 248,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Running playbooks directly",
@@ -1991,7 +1999,7 @@
       "text": "Running playbash-daily directly (instead of playbash run @self daily) is possible but loses: --report notification summary, stuck-process detection, sidecar event collection, and log capture. For scheduled tasks, always use the playbash run form."
     },
     {
-      "id": 248,
+      "id": 249,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Multi-host ad-hoc runs",
@@ -1999,7 +2007,7 @@
       "text": "For one-off runs from an operator machine (not scheduled): playbash run all daily # chezmoi update, dcms, upd -ry playbash run all weekly # chezmoi update, dcms, upd -cry Each host produces a structured summary (reboots needed, warnings, actions taken). For the inventory and the logs, see Usage in the playbash wiki."
     },
     {
-      "id": 249,
+      "id": 250,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Inspecting the system",
@@ -2007,7 +2015,7 @@
       "text": "Quick aliases for common diagnostic tasks: Command What it shows --------- --------------- top (aliased to htop) Interactive process viewer. psg PATTERN Search running processes by name. oports List open listening ports. duf Disk usage overview (local and FUSE mounts). du (no args, aliased to ncdu) Interactive disk usage browser. free Memory usage in megabytes. env Environment variables, sorted. path Print $PATH entries, one per line."
     },
     {
-      "id": 250,
+      "id": 251,
       "page": "Workflows-maintenance",
       "title": "Workflows: maintenance",
       "heading": "Which monitoring tool when?",
@@ -2015,7 +2023,7 @@
       "text": "Several system monitors are installed — each has a different strength: Tool Best for ------ ---------- htop (aliased as top) Day-to-day process inspection — fast, familiar, lightweight. btop Richer dashboard with CPU/memory/disk/network graphs. Good for at-a-glance health checks. btm (bottom) Detailed per-process resource history, customizable widgets, vim-like keys. For disk usage: duf gives a one-line-per-filesystem overview; ncdu (aliased as du with no args) lets you drill into directories interactively. For network monitoring: bandwhich shows per-process bandwidth usage in real time; bmon shows interface-level throughput."
     },
     {
-      "id": 251,
+      "id": 252,
       "page": "Workflows-remote",
       "title": "Workflows: remote",
       "heading": "Workflows: remote",
@@ -2023,7 +2031,7 @@
       "text": "Day-to-day remote access. For one-time SSH and machine setup see Setting Up a New Machine. For tmux configuration see Application Notes. For running GUI programs on a remote host and displaying them locally, see Remote GUI."
     },
     {
-      "id": 252,
+      "id": 253,
       "page": "Workflows-remote",
       "title": "Workflows: remote",
       "heading": "Connecting",
@@ -2031,7 +2039,7 @@
       "text": "All remote-access helpers attach to (or create) a tmux session on the remote host, so disconnections do not kill running commands. Command Transport Notes --------- ----------- ------- ssht host [session] SSH Primary choice. Works everywhere. mosht host [session] Mosh Better on high-latency or unreliable links. ett host [session] Eternal Terminal Survives IP changes and sleep/wake. kssht host [session] Kitty SSH + tmux Uses Kitty's built-in SSH (kitten ssh). The default session name is sshtmux. Using the same name from multiple connections shares the session. Detach with Ctrl+b d without closing it."
     },
     {
-      "id": 253,
+      "id": 254,
       "page": "Workflows-remote",
       "title": "Workflows: remote",
       "heading": "Nested tmux sessions",
@@ -2039,7 +2047,7 @@
       "text": "When running tmux both locally and on a remote host, Ctrl+b is captured by the local session. Press Ctrl+b twice to send the prefix to the inner (remote) session. For example, to detach the remote session without affecting the local one: Ctrl+b Ctrl+b d ."
     },
     {
-      "id": 254,
+      "id": 255,
       "page": "Workflows-remote",
       "title": "Workflows: remote",
       "heading": "Fleet management with playbash",
@@ -2047,7 +2055,7 @@
       "text": "For managing multiple remote hosts — maintenance playbooks, script deployment, file transfers — use playbash. For its commands, see the playbash wiki. For the fleet's playbooks, see Playbash Server Management. Prerequisite: every host in the playbash inventory must be reachable via passwordless SSH with connection multiplexing. Both are configured by this project — see Setting Up a New Machine § SSH. Quick reference: Command What it does --------- -------------- playbash run all daily Run the daily maintenance playbook on all hosts. playbash run all weekly Run the weekly maintenance playbook on all hosts. playbash exec all -- \"command\" Run an ad-hoc command on all hosts. playbash push all ./script.sh Upload and run a local script on all hosts. playbash put all local remote Transfer a file to all hosts. playbash log View the latest run log."
     },
     {
-      "id": 255,
+      "id": 256,
       "page": "Workflows-remote",
       "title": "Workflows: remote",
       "heading": "Playbash and SSH requirements",
@@ -2055,7 +2063,7 @@
       "text": "Playbash relies on two SSH features configured by this project: Passwordless key-based access. Every host in the inventory must accept key authentication without a password prompt. By default, playbash detects interactive sudo/doas/password prompts and kills the connection to avoid hanging playbooks. For hosts that need a sudo password, pass --sudo — playbash prompts once and injects the password when sudo asks (see Sudo support). Connection multiplexing. The ControlMaster auto / ControlPersist 5m settings in /.ssh/config allow playbash to reuse a single connection per host across multiple operations (pre-flight check, playbook run, sidecar fetch, file transfers). Without multiplexing, each SSH invocation performs a full handshake, which slows fan-out significantly and can trigger rate limits on hosts with MaxStartups set. Other considerations: Vanilla hosts (in the inventory, without chezmoi) get playbooks auto-pushed to /.cache/playbash-staging/, and their status line says (pushed). They still need passwordless SSH access, and python3 for run, push, and exec. A host the inventory does not list is refused. Passwordless privilege escalation on remotes. Remote hosts need passwordless sudo (or doas) for maintenance commands (upd, cln, etc.). chezmoi init --apply configures this automatically by writing /etc/sudoers.d/chezmoi with NOPASSWD rules tailored to the platform (apt on Debian/Ubuntu, dnf on RHEL/Fedora, softwareupdate on macOS). If doas is installed and /etc/doas.conf exists, both sudoers and doas rules coexist — the doas alias handles interactive shells while sudoers covers cron and non-interactive contexts. Hosts where neither is in place will trigger playbash's sudo-detection kill."
     },
     {
-      "id": 256,
+      "id": 257,
       "page": "arx",
       "title": "arx",
       "heading": "arx",
@@ -2063,7 +2071,7 @@
       "text": "View and extract archives of various types. Handles compression and archive formats automatically. Relies on the appropriate tools being installed on your system to handle each format. For example, .tar.bz2 requires bzip2 and tar to be installed to work properly."
     },
     {
-      "id": 257,
+      "id": 258,
       "page": "arx",
       "title": "arx",
       "heading": "Usage",
@@ -2071,7 +2079,7 @@
       "text": "arx archive.tar.gz # List contents (default) arx l archive.tar.gz # List contents arx list archive.tar.gz # List contents arx extract archive.tar.gz # Extract to current directory arx x archive.tar.gz ./dir # Extract to a specific directory If no arguments are provided, arx shows help. If only an archive argument is provided, arx attempts to list files in the archive (if supported by the underlying tool). Some formats may not support listing."
     },
     {
-      "id": 258,
+      "id": 259,
       "page": "arx",
       "title": "arx",
       "heading": "Commands",
@@ -2079,7 +2087,7 @@
       "text": "Command Description Arguments --- --- --- list, l List available files (default) file-name extract, x Extract all files file-name [path-to]"
     },
     {
-      "id": 259,
+      "id": 260,
       "page": "arx",
       "title": "arx",
       "heading": "Options",
@@ -2087,7 +2095,7 @@
       "text": "Option Description --- --- -v, --version Show version -h, --help Show help"
     },
     {
-      "id": 260,
+      "id": 261,
       "page": "arx",
       "title": "arx",
       "heading": "Supported formats",
@@ -2095,7 +2103,7 @@
       "text": "Tar archives: Extension Description --- --- .tar.br Brotli compressed tar archive .tar.bz2 Bzip2 compressed tar archive .tar.gz Gzip compressed tar archive .tar.xz XZ compressed tar archive .tar.zst Zstandard compressed tar archive .tar Uncompressed tar archive .tbz2 Bzip2 compressed tar archive .tgz Gzip compressed tar archive Archives: Extension Description --- --- .7z 7-Zip archive .deb Debian package .rar RAR archive .zip ZIP archive Single files: Extension Description --- --- .br Brotli compressed file .bz2 Bzip2 compressed file .gz Gzip compressed file .xz XZ compressed file .zst Zstandard compressed file .Z Compress (LZW) compressed file"
     },
     {
-      "id": 261,
+      "id": 262,
       "page": "arx",
       "title": "arx",
       "heading": "Sibling: cxop",
@@ -2103,7 +2111,7 @@
       "text": "For the inverse direction — producing .gz/.br/.zst sibling variants from arbitrary sources for HTTP Accept-Encoding content negotiation — see cxop. arx does decomposition (list + extract); cxop does composition (produce variants). Together they cover both directions of single-file compression."
     },
     {
-      "id": 262,
+      "id": 263,
       "page": "cdn‐inv",
       "title": "cdn-inv",
       "heading": "cdn-inv",
@@ -2111,7 +2119,7 @@
       "text": "Resolve CloudFront distributions by domain alias and create invalidations. Thin bash wrapper over the aws cloudfront CLI — replaces the legacy v2-SDK JS gist with the same primitives the AWS CLI already exposes (server-side pagination, wait invalidation-completed, AWSPROFILE/AWSREGION env handling)."
     },
     {
-      "id": 263,
+      "id": 264,
       "page": "cdn‐inv",
       "title": "cdn-inv",
       "heading": "Usage",
@@ -2119,7 +2127,7 @@
       "text": "cdn-inv list # All distributions + aliases (default) cdn-inv list --output tsv # Scriptable TSV cdn-inv find www.example.com # Resolve domain → distribution ID cdn-inv invalidate www.example.com # Invalidate / and wait for completion cdn-inv invalidate www.example.com /a /b # Invalidate specific paths cdn-inv invalidate www.example.com --no-wait Profile selection follows the AWS CLI convention — invoke as AWSPROFILE=X cdn-inv .... There is no --profile flag."
     },
     {
-      "id": 264,
+      "id": 265,
       "page": "cdn‐inv",
       "title": "cdn-inv",
       "heading": "Commands",
@@ -2127,7 +2135,7 @@
       "text": "Command Description --- --- list, ls, l List all distributions, their DomainName, Aliases, and Comment (default) find, f Resolve a CNAME alias to its distribution ID; exits 1 if no exact-alias match invalidate, inv, i [paths...] Create a CloudFront invalidation; waits for completion via aws cloudfront wait invalidation-completed (skip with --no-wait). Defaults to / if no paths given"
     },
     {
-      "id": 265,
+      "id": 266,
       "page": "cdn‐inv",
       "title": "cdn-inv",
       "heading": "Options",
@@ -2135,7 +2143,7 @@
       "text": "Option Description --- --- --output FMT list output format: table (default) or tsv --no-wait invalidate: return as soon as the invalidation is created, don't block on completion -n, --dry-run invalidate: resolve the distribution and print the would-be AWS calls without creating an invalidation. Useful for verifying the resolved distribution and path list before firing a real invalidation."
     },
     {
-      "id": 266,
+      "id": 267,
       "page": "cdn‐inv",
       "title": "cdn-inv",
       "heading": "How alias resolution works",
@@ -2143,7 +2151,7 @@
       "text": "Both find and invalidate resolve a domain to a distribution ID via a single server-side query: DistributionList.Items[?contains(Aliases.Items, ' ')].Id | [0] aws cloudfront list-distributions paginates server-side before --query runs, so all distributions across the account are searched in one call. The [0] selector takes the first match — one alias per distribution is the common case. If the resolution returns nothing, cdn-inv exits 1 with No distribution found with alias: ."
     },
     {
-      "id": 267,
+      "id": 268,
       "page": "cdn‐inv",
       "title": "cdn-inv",
       "heading": "Blog deploy example",
@@ -2151,7 +2159,7 @@
       "text": "hugo bin/optimize-images public/ # imop variants + optimize cxop -j0 --min-ratio=5 public/ # text-compression siblings aws s3 sync public/ s3://www.lazutkin.com/ --delete # publish cdn-inv invalidate www.lazutkin.com # bust the CF cache, wait The wait step matters: returning early lets a subsequent step (smoke test, deploy notification, etc.) hit a stale CF response."
     },
     {
-      "id": 268,
+      "id": 269,
       "page": "cdn‐inv",
       "title": "cdn-inv",
       "heading": "Profile handling",
@@ -2159,7 +2167,7 @@
       "text": "cdn-inv does not parse credentials — it just runs aws cloudfront ... and inherits whichever profile the calling shell has set: AWSPROFILE=blog cdn-inv invalidate www.lazutkin.com AWSPROFILE=client-x cdn-inv list This matches aws CLI conventions, retires the per-tool credential shim from the legacy JS implementation, and keeps the script thin (120 lines)."
     },
     {
-      "id": 269,
+      "id": 270,
       "page": "cdn‐inv",
       "title": "cdn-inv",
       "heading": "Why bash, not JS",
@@ -2167,7 +2175,7 @@
       "text": "The old JS gist (fb79b00d9cb12a9d451b9f18f6ffbb90) reimplemented three things the AWS CLI now provides directly: A setInterval poll loop → aws cloudfront wait invalidation-completed. A custom paginator over listDistributions → the CLI returns one JSON blob with all pages, ready for --query. A credential-chain shim (getAWS.js) → native AWSPROFILE / AWSREGION env handling. A v3-SDK port would still wrap the same calls in 200 lines of imports + boilerplate. Bash + aws keeps cdn-inv 120 lines and any change to AWS auth or pagination behavior comes for free with the next CLI update."
     },
     {
-      "id": 270,
+      "id": 271,
       "page": "cxop",
       "title": "cxop",
       "heading": "cxop",
@@ -2175,7 +2183,7 @@
       "text": "Pre-compress files into sibling variants for HTTP content negotiation. For every eligible source, cxop writes .gz, .br, and .zst next to it, so the CDN / edge Lambda / nginx gzipstatic / etc. can pick the encoding the client advertised in Accept-Encoding. The name is compress-xop, following imop's shape (batch producer with options.bash scaffolding). Decompression pairs with arx — arx file.html.br handles the reverse."
     },
     {
-      "id": 271,
+      "id": 272,
       "page": "cxop",
       "title": "cxop",
       "heading": "Usage",
@@ -2183,7 +2191,7 @@
       "text": "cxop file.html # Compress one file to siblings cxop public/ # Walk a directory tree cxop --only html,css,js public/ # Restrict to an allowlist cxop --formats br,zst public/ # Skip gzip cxop clean file.html # Remove siblings of a single file cxop clean public/ # Remove siblings tree-wide cxop clean --no-recursive public/ # Remove siblings, top level only cxop clean --orphans public/ # Include orphans (source missing) cxop exts public/ # Survey extensions + allowlist hint Directory or file is inferred automatically — cxop becomes batch for a directory, compress for a file. clean follows the same convention: pass a file to clean just its three siblings, or a directory to clean tree-wide."
     },
     {
-      "id": 272,
+      "id": 273,
       "page": "cxop",
       "title": "cxop",
       "heading": "Commands",
@@ -2191,7 +2199,7 @@
       "text": "Command Description --- --- auto Infer: file → compress; directory → batch (default) compress, c Compress one file to sibling variants batch, b Walk a directory and compress eligible files clean Remove .gz/.br/.zst siblings for a file or under a directory exts, extensions Survey extensions in a directory: count, eligibility, and an --only allowlist suggestion"
     },
     {
-      "id": 273,
+      "id": 274,
       "page": "cxop",
       "title": "cxop",
       "heading": "Options",
@@ -2199,7 +2207,7 @@
       "text": "Option Description --- --- --formats LIST Codec subset: gz,br,zst (default: all available) --only LIST Restrict to these extensions (allowlist mode) --exclude LIST Skip these extensions in addition to the default blocklist --include LIST Force-include extensions normally on the blocklist -q, --quality N Quality 0–100 (default: 100, mapped per codec) --best Slow-but-best: zopfli for .gz, --ultra -22 for .zst --min-size N Skip sources smaller than N bytes (default: 150) --min-ratio PCT Drop variant unless at least PCT% smaller than source; 0 = no check (default: 0) --force Re-compress even when sibling mtime is fresh --keep-larger Don't delete existing siblings that fail the size check --no-recursive clean / exts: act on the top directory only, don't descend --orphans clean: also remove variants whose original source is missing (default: skip and report) -j, --jobs N Parallel jobs (default: 1, 0 = nproc) -n, --dry-run Show commands without writing"
     },
     {
-      "id": 274,
+      "id": 275,
       "page": "cxop",
       "title": "cxop",
       "heading": "How files are selected",
@@ -2207,7 +2215,7 @@
       "text": "Negative list by default — every regular file is a compression candidate unless its extension is on a small blocklist of known-self-compressed or not-worth-it types: Images — jpg, jpeg, png, gif, webp, avif, heic, heif, bmp, tiff, tif, ico Video — mp4, m4v, mkv, webm, mov, avi, wmv, flv, 3gp, 3g2 Audio — mp3, m4a, aac, ogg, opus, flac, wav Archives / already-compressed — gz, br, zst, xz, bz2, lz, lzma, lzo, 7z, zip, rar, arj, cab, tgz, tbz, tbz2, txz, tzst Self-compressed fonts — woff, woff2, eot Zip-based documents — pdf, epub, mobi, azw, azw3, kfx, docx, xlsx, pptx, odt, ods, odp, odg, odb Disk images / binaries — iso, dmg, img, vmdk, qcow2, jar, war, apk, aab Encrypted / near-random — age, gpg, pgp, asc, enc Override the list with --only EXT,... (allowlist — nothing else is compressed), --exclude EXT,... (add to blocklist), or --include EXT,... (force-in blocklisted extensions)."
     },
     {
-      "id": 275,
+      "id": 276,
       "page": "cxop",
       "title": "cxop",
       "heading": "Size-check safety net",
@@ -2215,7 +2223,7 @@
       "text": "By default (--min-ratio 0) every variant produced by the codec is kept, even if it's larger than the source — the compressor decides, not cxop. Pass --min-ratio PCT to drop variants that don't beat the source by at least PCT% (e.g. --min-ratio 5 keeps only variants at least 5% smaller; useful when you'd rather fall back to the uncompressed original than serve a marginal win). When the check does drop a variant, any existing stale sibling is also deleted so the deploy state matches the current rules. Use --keep-larger to preserve them instead."
     },
     {
-      "id": 276,
+      "id": 277,
       "page": "cxop",
       "title": "cxop",
       "heading": "Codecs",
@@ -2223,7 +2231,7 @@
       "text": "Codec Default tool Slow-best tier (--best) Notes --- --- --- --- .gz gzip -9 -c -n zopfli --gzip --i15 Universally understood. zopfli is 100× slower for 5% smaller output. .br brotli -c -q 11 (already max) Default for HTTPS clients; typically smallest for text. .zst zstd -q --long=27 -19 zstd --ultra -22 Near-brotli ratio, faster decompression, increasing HTTP support. Missing tools are warned about once and the affected codec is skipped; the other codecs still run. Install: brew install gzip zopfli brotli zstd apt install gzip zopfli brotli zstd # Debian/Ubuntu dnf install gzip zopfli brotli zstd # Fedora; zopfli is in EPEL on RHEL-likes"
     },
     {
-      "id": 277,
+      "id": 278,
       "page": "cxop",
       "title": "cxop",
       "heading": "Freshness and re-runs",
@@ -2231,7 +2239,7 @@
       "text": "Re-running cxop on an already-compressed tree is fast: for each (source, codec) pair, if the sibling exists and its mtime is not older than the source's, the existing sibling is kept untouched. Touch the source (or use --force) to re-compress."
     },
     {
-      "id": 278,
+      "id": 279,
       "page": "cxop",
       "title": "cxop",
       "heading": "Cleaning variants",
@@ -2239,7 +2247,7 @@
       "text": "cxop clean removes .gz/.br/.zst siblings — use it before re-running with different codec / quality settings, or as a final step in a deploy that doesn't want variants on disk anymore. cxop clean file.html — clean just one file's three siblings. Fastest path when you need to re-compress a single asset. cxop clean public/ — walk the tree, remove every sibling next to a still-present source. cxop clean --no-recursive public/ — top level only, don't descend into subdirectories. Orphans: a sibling whose source file is gone is called an orphan. By default clean skips orphans and reports the count; pass --orphans to include them. The default exists because an orphaned abc.txt.gz may be the only remaining copy of that content; silently deleting it could be data loss. Inspect what you have (cxop exts helps) before opting in. clean supports --dry-run / -n — the summary shows Would remove counts instead of Removed."
     },
     {
-      "id": 279,
+      "id": 280,
       "page": "cxop",
       "title": "cxop",
       "heading": "Surveying extensions",
@@ -2247,7 +2255,7 @@
       "text": "cxop exts walks the tree and aggregates by file extension — useful when preparing an --only allowlist, auditing where disk space is going, or checking whether the default blocklist catches what you expect: $ cxop exts public/ Extensions under public/: SIZE COUNT EXT STATUS 12.3 MB 15 .png skip (blocked) 4.1 MB 210 .html compress 892.3 KB 45 .css compress 512.1 KB 22 .js compress 8.4 KB 2 .webmanifest compress 294 file(s), 17.8 MB total, 5 unique extension(s). Current filters would compress 279 file(s) / 5.5 MB (31% of size, 94% of count), skip 15 file(s) / 12.3 MB. Allowlist for the compressible set: --only html,css,js,webmanifest Rows are sorted by accumulated size (largest first) so the heaviest extensions are at the top — answers \"where is the space going?\" at a glance. The split between size and count in the summary line is often revealing: a handful of big PNGs can be 70% of disk while compressible text is 99% of files. The output reflects whatever --only / --exclude / --include you pass alongside — so you can iterate: run exts, see what's classified how, tweak the flags, re-run. The allowlist suggestion at the bottom is paste-ready; drop it into a cxop --only … public/ invocation if you want exactly those extensions compressed. exts honors --no-recursive if you only care about the top-level."
     },
     {
-      "id": 280,
+      "id": 281,
       "page": "cxop",
       "title": "cxop",
       "heading": "Blog deploy example",
@@ -2255,7 +2263,7 @@
       "text": "For a Hugo build in public/ fronted by CloudFront + the aws-website-cdn-cdk edge Lambda: hugo cxop --jobs 0 public/ aws s3 sync public/ s3:// / --delete aws s3 sync uploads both originals and siblings; the Lambda (lambda/index.mjs) reads + .br|.zst|.gz from S3 based on Accept-Encoding. The Lambda's current content-type dispatch covers text/plain, text/html, text/css, application/javascript, application/json, application/xml — broadening it (e.g. to image/svg+xml, application/wasm, font/ttf) is a separate change on the Lambda side; cxop already produces variants for anything eligible."
     },
     {
-      "id": 281,
+      "id": 282,
       "page": "cxop",
       "title": "cxop",
       "heading": "Pairing with arx",
@@ -2263,7 +2271,7 @@
       "text": "cxop is compression-only. To undo a variant, use arx: arx file.html.br # decompress to file.html arx list file.html.gz # inspect without extracting arx already handles single-file .gz, .br, .zst via its codec-lookup table, so there's no separate cxop --decompress mode."
     },
     {
-      "id": 282,
+      "id": 283,
       "page": "dcm",
       "title": "dcm",
       "heading": "dcm",
@@ -2271,7 +2279,7 @@
       "text": "Manage Docker Compose setups. Handles pulling, updating, stopping, and restarting services with automatic AppArmor recovery on Linux. After pulling, reports which images changed and shows a compact service status summary. A sweep over a parent directory refreshes what is running and starts nothing, and dcm up over a parent directory starts every stack (see Sweeps). Requires docker and jq."
     },
     {
-      "id": 283,
+      "id": 284,
       "page": "dcm",
       "title": "dcm",
       "heading": "Usage",
@@ -2279,7 +2287,7 @@
       "text": "dcm # Update current dir (pull + up) dcm update /servers/monitor # Update specific setup dcm /servers # Sweep: refresh what runs, start nothing dcm status /servers # Status for all setups under /servers dcm prune # Prune unused Docker images globally dcm down # Bring down current setup dcm up /servers # Start every stack, .dcm-skip ones excepted"
     },
     {
-      "id": 284,
+      "id": 285,
       "page": "dcm",
       "title": "dcm",
       "heading": "Commands",
@@ -2287,7 +2295,7 @@
       "text": "Command Description --- --- update, u Pull images, recreate changed containers (default) up Pull images and start every service of every stack, stopped and downed ones included; over a parent directory, a stack with .dcm-skip is skipped down, d Compose down (stop and remove) stop Compose stop (pause without removing) start Compose start (resume stopped services) restart Compose restart status, s Compact per-service status (✓ running, ○ stopped, ✗ in trouble); exits non-zero when a service is in trouble prune, p Prune unused Docker images globally rollback, r Re-tag pre-update image versions and recreate containers"
     },
     {
-      "id": 285,
+      "id": 286,
       "page": "dcm",
       "title": "dcm",
       "heading": "Options",
@@ -2295,7 +2303,7 @@
       "text": "Option Description --- --- --force Pass --force-recreate to docker compose up -n, --dry-run Show commands without running"
     },
     {
-      "id": 286,
+      "id": 287,
       "page": "dcm",
       "title": "dcm",
       "heading": "Change detection",
@@ -2303,7 +2311,7 @@
       "text": "After docker compose pull, dcm compares image digests before and after the pull and reports which services got new images. Example output: updated: nginx unchanged: postgres unchanged: redis When no images changed, it prints no images changed."
     },
     {
-      "id": 287,
+      "id": 288,
       "page": "dcm",
       "title": "dcm",
       "heading": "Service status",
@@ -2311,7 +2319,7 @@
       "text": "dcm status and the post-update display share the same compact per-service summary — one line per service, much shorter than docker compose ps's tabular output. Stopped/exited containers are included so a fully-down stack is visible at a glance. Status: monitor ✓ nginx: Up 2 hours (healthy) db: running (unhealthy) ○ worker: stopped, Exited (0) 30 seconds ago ✗ queue: restarting, exit 3, 12 restarts ✓ cache: Up 1 day ✓ (green) — running normally. ○ — stopped. Under restart: always or unless-stopped, an exited container was stopped by hand, because the daemon restarts a crash on its own. Under no or on-failure, an exit code of 0, 137, or 143 reads as stopped. No symbol, warning color — running but the healthcheck reports unhealthy, or the daemon restarted the container within the last 24 hours (restarted 4x in the last 24h). ✗ (red) — in trouble: restarting is a crash loop; crashed is an exited container the daemon would not restart (a non-zero exit under no or on-failure, or an OOM kill). (no services) — the stack defines no services, or docker compose ps returned nothing. A service in trouble makes dcm status, dcm update, and dcm rollback exit non-zero, so the stack's playbash section fails and the daily mail names it. Under playbash the container is also filed as a container-trouble event with its details. When the target directory contains multiple compose stacks (or you point dcm status at a parent dir), each stack gets its own Status: heading and the dispatcher prints a final Results: N succeeded, M failed line, with , K skipped appended when a sweep skipped stacks."
     },
     {
-      "id": 288,
+      "id": 289,
       "page": "dcm",
       "title": "dcm",
       "heading": "Rollback",
@@ -2319,7 +2327,7 @@
       "text": "dcm update records a snapshot of the current image:tag → image-ID mapping for each service into /.dcm-rollback.json before running docker compose pull. dcm rollback reads that snapshot, re-tags the recorded image IDs back to the references the compose file uses, then docker compose up -d --force-recreates the stack so it picks up the re-tagged image. dcm update # pull + up; snapshot saved as .dcm-rollback.json ...something broken in the new image... dcm rollback # tag old IDs back, recreate containers dcm -n rollback # dry-run (show what would be re-tagged) Behavior: Only one step of history is kept — the next dcm update overwrites the snapshot. The snapshot file is plain JSON; safe to inspect (jq . .dcm-rollback.json) and to delete by hand. If any recorded image ID is no longer present locally (e.g. you ran dcm prune or docker image prune -a since the update), rollback aborts cleanly and lists the missing images. There's nothing to roll back to in that case — re-pull and restore manually. A brand-new stack with no images yet (first dcm update ever) skips the snapshot — there's nothing to remember. The snapshot file should be git-ignored if your compose tree is in a repo (it's host-local recovery state, not configuration). The same goes for .dcm-skip. The --force and -n, --dry-run flags work on rollback the same way as on update."
     },
     {
-      "id": 289,
+      "id": 290,
       "page": "dcm",
       "title": "dcm",
       "heading": "Directory scanning",
@@ -2327,7 +2335,7 @@
       "text": "If no command is given, update is the default. The optional [dir] argument defaults to the current directory. If the directory itself contains a compose file (compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml), that stack is used. Otherwise, dcm scans immediate subdirectories for compose files and operates on each one."
     },
     {
-      "id": 290,
+      "id": 291,
       "page": "dcm",
       "title": "dcm",
       "heading": "Sweeps",
@@ -2335,7 +2343,7 @@
       "text": "When dcm scans a parent directory (dcm /servers, dcms, and the daily / weekly commands the playbooks run), it refreshes what is running and starts nothing: Services that are running, restarting, or crashed are pulled and recreated by name (docker compose up -d --no-deps ). A service you stopped inside a running stack stays stopped while its siblings update. A running service behind a Compose profile is updated too, because naming it activates its profile. A stack with nothing running is skipped, with the reason: not deployed when it has no containers (after dcm down, or never started), or stopped, Exited (0) 3 days ago when every container is stopped. A stack with a .dcm-skip file in its directory is skipped whatever its state. Touch the file to freeze a stack against sweeps and dcm up over a parent directory, and remove it to let them back in. touch /servers/stuff/.dcm-skip # sweeps skip it; dcm in the directory still works rm /servers/stuff/.dcm-skip # back in the sweep An explicit target (dcm inside the stack directory, or dcm update /servers/monitor) starts everything, as before. That is how a stopped or downed stack comes back and how a new stack gets its first start. The explicit form ignores .dcm-skip and prints a note that the flag is present. dcm up is the inverse of dcm down. Over a parent directory it updates every stack as an explicit target, so stopped and downed stacks start too. A stack with .dcm-skip is skipped, which is the way to keep a stack down across dcm up /servers; dcm up inside its directory still starts it. dcm down /servers # every stack down, flagged ones included dcm up /servers # every stack up again, flagged ones excepted A stack with a daily.sh or weekly.sh runs its script even when nothing is running; only .dcm-skip skips it. The state before the update carries the crash signal. A container that was restarting, crashed, unhealthy, or restarted by the daemon in the last 24 hours is reported as before update: ... and fails the stack's section even when the update fixes it, so one daily mail names it. The state after up -d cannot tell a clean start from a crash a second later, and Compose's --wait is satisfied at once by a service without a healthcheck, so dcm relies on neither."
     },
     {
-      "id": 291,
+      "id": 292,
       "page": "dcm",
       "title": "dcm",
       "heading": "A pull that fails",
@@ -2343,7 +2351,7 @@
       "text": "A registry can refuse a pull (toomanyrequests) or time out, and work again seconds later. When docker compose pull fails, dcm tries again after 5 seconds, then once more after 15 seconds. If the third try fails, the stack keeps running as it was, and its section fails. An image that can't be pulled at all, such as one that needs a sign-in, therefore takes at least 20 seconds longer to report. Ctrl-C ends the pull at once."
     },
     {
-      "id": 292,
+      "id": 293,
       "page": "dcm",
       "title": "dcm",
       "heading": "AppArmor recovery",
@@ -2351,7 +2359,7 @@
       "text": "On Linux, if a Docker operation fails with an AppArmor-related error (permission denied / cannot kill container), dcm automatically runs sudo aa-remove-unknown and retries once. This is the fail-safe path; the eager path is upd/cln detecting an AppArmor upgrade and running aa-remove-unknown immediately, before docker has a chance to fail. Both paths are described under Playbash Server Management."
     },
     {
-      "id": 293,
+      "id": 294,
       "page": "dcm",
       "title": "dcm",
       "heading": "Related",
@@ -2359,7 +2367,7 @@
       "text": "dcms — dcm against every setup under /servers/. Equivalent to dcm /servers with the standard dcm defaults. Skipped silently if /servers does not exist. Used as the docker step inside playbash-daily and playbash-weekly. Multi-host orchestration of dcm and dcms is handled by playbash — see Playbash Server Management."
     },
     {
-      "id": 294,
+      "id": 295,
       "page": "flatpak‐install",
       "title": "flatpak-install",
       "heading": "flatpak-install",
@@ -2367,7 +2375,7 @@
       "text": "Install flatpak packages, dispatching between --system and --user scopes with automatic deduplication."
     },
     {
-      "id": 295,
+      "id": 296,
       "page": "flatpak‐install",
       "title": "flatpak-install",
       "heading": "Usage",
@@ -2375,7 +2383,7 @@
       "text": "flatpak-install [options] ..."
     },
     {
-      "id": 296,
+      "id": 297,
       "page": "flatpak‐install",
       "title": "flatpak-install",
       "heading": "Options",
@@ -2383,7 +2391,7 @@
       "text": "Option Description --- --- --system Force system install (errors if not viable) --user Force user install --remote=REMOTE Flatpak remote to install from (default: flathub) -n, --dry-run Show the plan without installing --verbose Show per-package dispatch decisions -y, --yes Assume yes to flatpak prompts -v, --version Show version -h, --help Show help"
     },
     {
-      "id": 297,
+      "id": 298,
       "page": "flatpak‐install",
       "title": "flatpak-install",
       "heading": "Dispatch logic",
@@ -2391,7 +2399,7 @@
       "text": "For each input package: Dedup. If flatpak info already succeeds in either scope, the package is skipped. Dedup is cross-scope: if one user on a machine already installed Firefox system-wide, every other user sees it and skips. Scope choice. A single scope is chosen for all remaining packages: system when the managed polkit rule at /usr/local/share/polkit-1/rules.d/90-flatpak-ssh.rules is deployed and the current user is in sudo or wheel — polkit handles the D-Bus authorization and the install works over SSH. system when sudo -n true succeeds — the install is wrapped in sudo -n flatpak install --system ... so it bypasses polkit via root rather than tripping a polkit prompt that has nowhere to go over SSH. user otherwise — no privileges required, installs into /.local/share/flatpak. Batch install. Remaining packages are installed in a single flatpak install call to the chosen scope. --system or --user override the auto-decision; --system errors if no viable path exists."
     },
     {
-      "id": 298,
+      "id": 299,
       "page": "flatpak‐install",
       "title": "flatpak-install",
       "heading": "Prerequisites",
@@ -2399,7 +2407,7 @@
       "text": "flatpak must be installed. The target remote must be configured in the chosen scope. Flathub is installed system-wide by runonchangebeforeinstall-packages.sh.tmpl on GUI hosts. The polkit rule is deployed automatically by runonchangeafterinstall-flatpak-polkit.sh.tmpl; see Application Notes § flatpak for the rationale and the rule body."
     },
     {
-      "id": 299,
+      "id": 300,
       "page": "flatpak‐install",
       "title": "flatpak-install",
       "heading": "Examples",
@@ -2407,7 +2415,7 @@
       "text": "flatpak-install --dry-run org.mozilla.firefox com.github.tchx84.Flatseal flatpak-install -y org.mozilla.firefox flatpak-install --user org.videolan.VLC flatpak-install --remote=my-remote org.example.App"
     },
     {
-      "id": 300,
+      "id": 301,
       "page": "flatpak‐install",
       "title": "flatpak-install",
       "heading": "Library",
@@ -2415,7 +2423,7 @@
       "text": "/.local/libs/flatpak-install.sh is a sourceable bash library that exposes the probes separately: flatpakinstall::haspolkitrule — 0 if the managed polkit rule file exists. flatpakinstall::insudogroup — 0 if the user is in sudo/wheel. flatpakinstall::cansudonopasswd — 0 if sudo -n true succeeds. flatpakinstall::cansystem — 0 if a --system install is viable non-interactively. flatpakinstall::systemneedssudo — 0 if --system install must be wrapped in sudo (no polkit path). flatpakinstall::chosenscope — echoes system or user. flatpakinstall::scopeof — echoes system, user, or none. flatpakinstall::hasremote [system|user] — 0 if the remote is configured. The library is pure bash and has no options.bash dependency; other scripts can source it directly."
     },
     {
-      "id": 301,
+      "id": 302,
       "page": "ghmeta",
       "title": "ghmeta",
       "heading": "ghmeta",
@@ -2423,7 +2431,7 @@
       "text": "Sync package.json metadata with the GitHub repo. description maps to the repo About line, keywords map to repo topics. Push is the default direction (package.json → GitHub); pull copies the other way. Thin bash wrapper over gh + jq."
     },
     {
-      "id": 302,
+      "id": 303,
       "page": "ghmeta",
       "title": "ghmeta",
       "heading": "Usage",
@@ -2431,7 +2439,7 @@
       "text": "ghmeta # push: package.json → GitHub About/topics (default) ghmeta push -n # show planned GitHub changes without applying ghmeta pull # GitHub About/topics → package.json ghmeta pull -n # show planned package.json changes without writing The repo resolves from the current git remote (gh repo view); package.json from the git toplevel — run it from anywhere inside a repo."
     },
     {
-      "id": 303,
+      "id": 304,
       "page": "ghmeta",
       "title": "ghmeta",
       "heading": "Commands",
@@ -2439,7 +2447,7 @@
       "text": "Command Description --- --- push, p Copy package.json description/keywords → GitHub About/topics (default) pull Copy GitHub About/topics → package.json description/keywords"
     },
     {
-      "id": 304,
+      "id": 305,
       "page": "ghmeta",
       "title": "ghmeta",
       "heading": "Options",
@@ -2447,7 +2455,7 @@
       "text": "Option Description --- --- -n, --dry-run Show planned changes — and the exact gh calls (push) or jq rewrite (pull) — without applying anything"
     },
     {
-      "id": 305,
+      "id": 306,
       "page": "ghmeta",
       "title": "ghmeta",
       "heading": "Semantics",
@@ -2455,7 +2463,7 @@
       "text": "Topics are replaced as a whole set on push (true sync): topics added by hand on GitHub that aren't in keywords drop. gh repo edit --add-topic is the additive alternative if that's ever wanted; replacement is the point here. Normalization on push: keywords are lowercased and whitespace runs become hyphens; anything still invalid as a GitHub topic (charset a-z0-9-, must start alphanumeric, ≤ 50 chars) is dropped with a warning. GitHub caps topics at 20 — the excess is dropped with a warning naming the casualties, so the API call never fails on count. Missing fields are skipped, not synced-to-empty: push without a description/keywords field in package.json leaves the corresponding GitHub side untouched (with a warning); pull with an empty About / no topics likewise leaves package.json untouched. A present but different value syncs. Per-field idempotence: fields already in sync are reported and skipped; a fully-in-sync repo is a no-op exiting 0. Pull writes atomically and mode-preserving: jq output lands in a same-directory tempfile, chmoded to the original mode, then mved over package.json. npm-style 2-space formatting survives byte-identically. After a real push, the final GitHub state is read back and displayed for verification."
     },
     {
-      "id": 306,
+      "id": 307,
       "page": "ghmeta",
       "title": "ghmeta",
       "heading": "Fleet usage",
@@ -2463,7 +2471,7 @@
       "text": "Preview every repo in one loop: for d in /Open//; do (cd \"$d\" && [ -f package.json ] && gh repo view &>/dev/null && ghmeta -n); done Drop -n once the previews look right."
     },
     {
-      "id": 307,
+      "id": 308,
       "page": "ghmeta",
       "title": "ghmeta",
       "heading": "Dependencies",
@@ -2471,7 +2479,7 @@
       "text": "gh (authenticated) and jq, checked at startup via deps::need."
     },
     {
-      "id": 308,
+      "id": 309,
       "page": "imop",
       "title": "imop",
       "heading": "imop",
@@ -2479,7 +2487,7 @@
       "text": "Optimize and convert images for the web. Automatically selects the best available tool for each format with fallback chains."
     },
     {
-      "id": 309,
+      "id": 310,
       "page": "imop",
       "title": "imop",
       "heading": "Usage",
@@ -2487,7 +2495,7 @@
       "text": "imop photo.jpg # Optimize in place imop photo.jpg out.jpg # Optimize to new file imop photo.jpg photo.webp # Convert to WebP imop images/ # Batch optimize in place imop images/ output/ # Batch to output dir imop --to webp images/ # Batch convert to WebP"
     },
     {
-      "id": 310,
+      "id": 311,
       "page": "imop",
       "title": "imop",
       "heading": "Commands",
@@ -2495,7 +2503,7 @@
       "text": "Command Description --- --- optimize, o Re-compress in same format (default) convert, c Convert to format of output file batch, b Process all images in a directory Commands can be omitted — imop infers the operation from arguments (file vs directory, same vs different extension)."
     },
     {
-      "id": 311,
+      "id": 312,
       "page": "imop",
       "title": "imop",
       "heading": "Options",
@@ -2503,7 +2511,7 @@
       "text": "Option Description --- --- -q, --quality N Quality 0–100 (default: 80) --lossy Force lossy compression --lossless Force lossless compression --best Use slow-but-best compressor (guetzli/zopflipng) --to EXT Target format for batch conversion --suffix TAG Append tag to output names --no-suffix-on-top In batch --to, replace the source extension instead of appending --include-variants Don't skip pre-generated .webp/.avif/.jxl siblings in batch --min-ratio PCT Drop output unless at least PCT% smaller; 0 = unconditional (default: 0) -j, --jobs N Parallel jobs for batch (default: 1, 0 = nproc) -n, --dry-run Show commands without running"
     },
     {
-      "id": 312,
+      "id": 313,
       "page": "imop",
       "title": "imop",
       "heading": "Supported formats and tools",
@@ -2511,7 +2519,7 @@
       "text": "Supported formats: JPEG, PNG, WebP, AVIF, JXL. Format Mode Tools (preference order) --- --- --- JPEG lossless jpegoptim JPEG lossy mozjpeg (cjpeg) > jpegoptim JPEG best guetzli (very slow, quality ≥ 84) PNG lossless oxipng > optipng PNG lossy pngquant + oxipng > pngquant + optipng PNG best zopflipng (very slow) WebP lossless source cwebp -lossless WebP lossy source cwebp -q AVIF avifenc JXL cjxl"
     },
     {
-      "id": 313,
+      "id": 314,
       "page": "imop",
       "title": "imop",
       "heading": "WebP: re-encoded the way it was encoded",
@@ -2519,7 +2527,7 @@
       "text": "imop photo.webp asks webpinfo (installed with cwebp) whether the bitstream is lossy or lossless and re-encodes it the same way: a lossy file at --quality, a lossless file losslessly. Re-encoding a lossy WebP with -lossless is a format change that always grows the file, which is what happened before 1.4.0 and rolled back every time. --lossy and --lossless override the detection."
     },
     {
-      "id": 314,
+      "id": 315,
       "page": "imop",
       "title": "imop",
       "heading": "JPEG → JXL: lossless transcode by default",
@@ -2527,7 +2535,7 @@
       "text": "Converting a JPEG source to JXL defaults to cjxl's bit-exact lossless transcode — the JPEG's DCT coefficients are repacked, not re-encoded, typically 20% smaller and byte-reversible with djxl --jpegtopixels=0. --quality is not consulted on this path; pass --lossy to opt into a real re-encode at the requested quality. Non-JPEG sources encode lossily at --quality (or losslessly with --lossless), like WebP/AVIF."
     },
     {
-      "id": 315,
+      "id": 316,
       "page": "imop",
       "title": "imop",
       "heading": "Sources the target encoder can't read",
@@ -2535,7 +2543,7 @@
       "text": "The encoders read JPEG and PNG. cwebp also reads WebP and cjxl reads JXL; neither reads the other's format, and avifenc reads nothing but JPEG, PNG, and Y4M. When the target encoder can't read the source, imop decodes it to a PNG beside the source first (photo.avif.tmp.png, removed afterwards): dwebp for WebP, djxl for JXL, and ImageMagick (magick) for AVIF, with avifdec as the fallback. That covers re-optimizing an AVIF in place and every cross-codec conversion (WebP to AVIF, AVIF to JXL, and so on). ImageMagick is preferred over avifdec for one reason: avifdec copies the AVIF's colour signalling into a PNG cICP chunk, avifenc's default transfer there is \"unspecified\", and cjxl 0.12 refuses such a PNG (Getting pixel data failed). Without ImageMagick, AVIF to JXL fails with that error and every other pair works. Re-encoding a lossy source this way is a generation loss, the same as re-optimizing a JPEG; the in-place rollback below still guards against growth."
     },
     {
-      "id": 316,
+      "id": 317,
       "page": "imop",
       "title": "imop",
       "heading": "Installing tools",
@@ -2543,7 +2551,7 @@
       "text": "brew install jpegoptim mozjpeg oxipng pngquant webp libavif jpeg-xl imagemagick brew install guetzli zopfli # slow-but-best compressors (optional)"
     },
     {
-      "id": 317,
+      "id": 318,
       "page": "imop",
       "title": "imop",
       "heading": "Batch output naming",
@@ -2551,7 +2559,7 @@
       "text": "In batch --to , output files default to suffix-on-top — the source extension is preserved and the target is appended: photo.jpg → photo.jpg.webp icon.png → icon.png.avif scan.jpg → scan.jpg.jxl This matches the cxop family (name.html.br) and the lambda variant probe (name + '.webp'). Pass --no-suffix-on-top to revert to extension-replace (photo.webp)."
     },
     {
-      "id": 318,
+      "id": 319,
       "page": "imop",
       "title": "imop",
       "heading": "Skipping pre-generated variants",
@@ -2559,7 +2567,7 @@
       "text": "In batch, imop skips files that look like the output of a prior batch pass — .webp/.avif/.jxl files whose .jpg/.jpeg/.png source exists alongside, in either naming form (foo.jpg.webp next to foo.jpg, or foo.webp next to foo.jpg). Re-encoding a .webp as a .webp source typically grows it; skipping them avoids that whole class of regression. Pass --include-variants to process them anyway."
     },
     {
-      "id": 319,
+      "id": 320,
       "page": "imop",
       "title": "imop",
       "heading": "In-place rollback",
@@ -2567,7 +2575,7 @@
       "text": "When optimizing in place, imop always snapshots the source before re-encoding and rolls back if the result grew the file — even at the default --min-ratio 0. This makes imop optimize safe to run on directories that mix already-optimized and unoptimized images: bigger results never overwrite the original. --min-ratio N (N > 0) keeps the source unless the result is at least N% smaller, both in-place and for separate-output. For separate-output (convert or optimize ), --min-ratio 0 keeps the output regardless of size — the source is unaffected, so there's no destructive risk to guard against."
     },
     {
-      "id": 320,
+      "id": 321,
       "page": "imop",
       "title": "imop",
       "heading": "Encoder failures",
@@ -2575,7 +2583,7 @@
       "text": "When an encoder or the decode step fails, imop restores an in-place source from its snapshot, removes a partial separate output, prints encoder failed, and exits non-zero; in batch the file counts as failed. Before 1.3.0 a failed encode was reported as 0% saved with exit 0."
     },
     {
-      "id": 321,
+      "id": 322,
       "page": "imop",
       "title": "imop",
       "heading": "Sibling: cxop",
@@ -2583,7 +2591,7 @@
       "text": "For general compression (.gz/.br/.zst sibling variants for HTTP content negotiation), reach for cxop. imop handles raster images (JPEG/PNG/WebP/AVIF/JXL); cxop produces generic compression siblings for anything else worth compressing. Same scaffolding (options.bash, batch + parallel + dry-run), different codecs."
     },
     {
-      "id": 322,
+      "id": 323,
       "page": "jot",
       "title": "jot",
       "heading": "jot",
@@ -2591,7 +2599,7 @@
       "text": "Encrypted notes editor using AWS S3 as storage. Files are decoded by extension — for example, notes.md.gz.age is decrypted by age, decompressed by gzip, edited, then re-encoded and uploaded."
     },
     {
-      "id": 323,
+      "id": 324,
       "page": "jot",
       "title": "jot",
       "heading": "Usage",
@@ -2599,7 +2607,7 @@
       "text": "jot # List files (default) jot notes # Edit file (prefix match) jot edit notes.md.gz.age # Edit file jot list [prefix] # List files jot get notes # Download to current directory jot put local.md remote.md # Upload file jot delete notes.md.gz.age # Delete file jot rename old.md new.md # Rename file If no arguments are provided, jot lists available files. If only one argument is provided, jot edits that file. Commands edit, get, and rename treat their 1st argument as a prefix unless --exact is specified. Only edit creates a file that doesn't exist: get, delete, and rename report an error."
     },
     {
-      "id": 324,
+      "id": 325,
       "page": "jot",
       "title": "jot",
       "heading": "Commands",
@@ -2607,7 +2615,7 @@
       "text": "Command Description Arguments --- --- --- edit, e Edit file filename list, l List available files [prefix] get, g Download to current directory filename put, p Upload local file fromname toname delete, del, rm, d Delete file filename rename, mv, r Rename file fromname toname"
     },
     {
-      "id": 325,
+      "id": 326,
       "page": "jot",
       "title": "jot",
       "heading": "Options",
@@ -2615,7 +2623,7 @@
       "text": "Option Description --- --- -x, --exact Exact file name match (no prefix search) -y, --yes Don't ask: edit creates a new file, and put and rename replace an existing one -n, --no Don't create a new file or replace an existing one -a, --as Codec chain to apply on put (e.g. gz.age); tar auto-prepended for directories -f, --for Encrypt to named recipients (comma-separated); see Multi-recipient encryption -v, --version Show version -h, --help Show help"
     },
     {
-      "id": 326,
+      "id": 327,
       "page": "jot",
       "title": "jot",
       "heading": "Environment variables",
@@ -2623,7 +2631,7 @@
       "text": "Variable Default Description --- --- --- JOTAWSS3BUCKET (required) AWS S3 bucket name JOTAGEKEY /.ssh/age.key Age encryption key JOTSSHPUB auto-detected SSH public key (fallback for encryption) — first of /.ssh/{idrsa,ided25519,idecdsa}.pub JOTSSHPRV auto-detected SSH private key (fallback for decryption) — first of /.ssh/{idrsa,ided25519,idecdsa} JOTRECIPIENTSDIR /.config/jot/recipients Directory of named recipient public-key files ( .pub); used by -f/--for VISUAL Editor for notes (checked first) EDITOR nano Editor for notes (fallback)"
     },
     {
-      "id": 327,
+      "id": 328,
       "page": "jot",
       "title": "jot",
       "heading": "Supported codecs",
@@ -2631,7 +2639,7 @@
       "text": "Extension Description --- --- .age Age encrypted file .br Brotli compressed file .bz2 Bzip2 compressed file .gz Gzip compressed file .tar Tar archive (encode tars a directory; decode extracts to a directory) .xz XZ compressed file .zst Zstandard compressed file"
     },
     {
-      "id": 328,
+      "id": 329,
       "page": "jot",
       "title": "jot",
       "heading": "Naming convention: long-form .tar.gz, not .tgz",
@@ -2639,7 +2647,7 @@
       "text": "jot composes codec chains left-to-right by dot-separated extension (tar.gz.age = tar, then gzip, then age-encrypt). Always write compressed tarballs as .tar.gz / .tar.bz2 / .tar.xz, never as the shortcuts .tgz / .tbz2 / .txz. The reason is that the shortcuts don't survive composition. .tar.gz.age is unambiguously \"tar, then gzip, then age\"; .tgz.age would have to be either \"tgz (one fused codec) then age\" or \"tar+gz then age\" — jot's parser picks one, but the written name no longer documents the actual pipeline. Long-form is lossless whenever a third codec gets appended, which is the common case (.age and sometimes .zst on top of a tarball). arx stays lenient on input and accepts both .tar.gz and .tgz when extracting third-party archives — that's a one-off read concern, not a composition concern. In jot output, stay in the long form."
     },
     {
-      "id": 329,
+      "id": 330,
       "page": "jot",
       "title": "jot",
       "heading": "Sharing sensitive files across machines",
@@ -2647,7 +2655,7 @@
       "text": "Sensitive per-machine files (/.env, /.msmtprc, /.ssh/age.key, API tokens, SSL certificates) can't live in git or chezmoi. When machines can't reach each other directly (different networks, NAT, cloud instances), jot serves as a secure intermediary — files are encrypted at rest on S3 and in transit over HTTPS."
     },
     {
-      "id": 330,
+      "id": 331,
       "page": "jot",
       "title": "jot",
       "heading": "Naming convention",
@@ -2655,7 +2663,7 @@
       "text": "Use a sys/ prefix to separate shared system files from personal notes: sys/env.gz.age # /.env sys/msmtprc.gz.age # /.msmtprc sys/age-key.age # /.ssh/age.key (tiny, no compression needed) sys/ssh-config-d.tar.age # /.ssh/config.d/ bundled as a tarball jot list sys/ shows only system files."
     },
     {
-      "id": 331,
+      "id": 332,
       "page": "jot",
       "title": "jot",
       "heading": "Uploading",
@@ -2663,7 +2671,7 @@
       "text": "jot put /.msmtprc sys/msmtprc.gz.age The extension chain drives encoding: .gz.age means gzip then age-encrypt."
     },
     {
-      "id": 332,
+      "id": 333,
       "page": "jot",
       "title": "jot",
       "heading": "Downloading",
@@ -2671,7 +2679,7 @@
       "text": "jot get sys/msmtprc mv msmtprc /.msmtprc chmod 600 /.msmtprc Jot does not preserve Unix permissions — S3 has no concept of file modes. Set permissions explicitly after download. File Permissions --- --- /.env 600 /.msmtprc 600 /.ssh/age.key 600 /.ssh/config.d/ 644 (directory 700)"
     },
     {
-      "id": 333,
+      "id": 334,
       "page": "jot",
       "title": "jot",
       "heading": "Updating a shared file",
@@ -2679,7 +2687,7 @@
       "text": "jot edit sys/env # download, edit in $EDITOR, re-upload jot put /.env sys/env.gz.age -y # overwrite without confirmation"
     },
     {
-      "id": 334,
+      "id": 335,
       "page": "jot",
       "title": "jot",
       "heading": "Directories",
@@ -2687,7 +2695,7 @@
       "text": "Jot supports directories via the .tar codec. When the local path on put is a directory, jot tars it as the first encoding step. There are two ways to drive this: Spell the chain in the asset name: jot put /.ssh/config.d sys/ssh-config-d.tar.gz.age Use --as / -a to specify the codec chain: jot put /.ssh/config.d sys/ssh-config-d -a gz.age # → sys/ssh-config-d.tar.gz.age jot put /.env sys/env -a gz.age # → sys/env.gz.age For directories, tar is auto-prepended to the chain if not already at the front. The chain value is parsed leniently — gz.age, .gz.age, ..gz..age. all produce the same chain. If you put a directory without --as and the asset name doesn't include .tar, jot warns and appends .tar to the asset name so the data and the name stay in sync. Download — prefix matching controls how far the codec chain is unwound: Command Result --- --- jot get sys/ssh-config-d directory ssh-config-d/ (full decode + extract) jot get sys/ssh-config-d.tar file ssh-config-d.tar (no extract) jot get sys/ssh-config-d.tar.gz file ssh-config-d.tar.gz (decrypt only) jot edit refuses to operate on a directory archive — there's no meaningful editor experience for a tarball. Use get / put for directories."
     },
     {
-      "id": 335,
+      "id": 336,
       "page": "jot",
       "title": "jot",
       "heading": "Encryption keys",
@@ -2695,7 +2703,7 @@
       "text": "Jot encrypts with the first key it finds: /.ssh/age.key, then the first SSH key present among /.ssh/idrsa.pub, /.ssh/ided25519.pub, /.ssh/idecdsa.pub (fallback). Override explicitly with JOTSSHPUB / JOTSSHPRV. All machines that need to decrypt a file must share the same key. See Setting Up a New Machine — Distributing keys for key distribution. To make the key, use age 1.3.0 or later: age-keygen -pq -o /.ssh/age.key The -pq option makes a post-quantum key. Files encrypted to an older age key, or to an SSH key, could be decrypted in the future, and age 1.4.0 warns about both. For more information, see age and post-quantum cryptography."
     },
     {
-      "id": 336,
+      "id": 337,
       "page": "jot",
       "title": "jot",
       "heading": "Multi-recipient encryption",
@@ -2703,7 +2711,7 @@
       "text": "By default jot encrypts to a single key — fine when every machine that needs to decrypt shares the same /.ssh/age.key (the recommended setup). When you need to share a file with someone whose key you don't share — a coworker, a temporary client machine, a group with mixed identities — use -f / --for to encrypt to a named set of recipients: jot put /certs/ sys/certs -a gz.age -f bob,jim jot put /.env sys/env -a gz.age -f team Each name in the comma-separated list maps to a public-key file: $JOTRECIPIENTSDIR/ .pub # default: /.config/jot/recipients/ The file contains one or more age public keys (one per line — age-keygen -y extracts a public key from a private key file, or paste a recipient's age1... string directly). A \"team\" file with multiple keys lets a single name address a group. All recipients of a file must have the same kind of key: age refuses to mix post-quantum and older keys. Decryption is unchanged: any holder of one of the recipient private keys can jot get and decrypt without flags. The -i argument to age falls through JOTAGEKEY then JOTSSHPRV as before. When -f is set, the default age/SSH key path is not used for encryption — only the named recipients are. If you also want to keep your own access, include yourself in the recipients list (-f me,bob,jim with a me.pub containing your own age public key). The recipients directory is a good fit for chezmoi — public keys aren't secrets, so a chezmoi-managed /.config/jot/recipients/ ensures all machines automatically know all named recipients."
     },
     {
-      "id": 337,
+      "id": 338,
       "page": "jot",
       "title": "jot",
       "heading": "Bootstrap sequence",
@@ -2711,7 +2719,7 @@
       "text": "A brand-new machine has no keys and no AWS credentials. The first secrets must arrive out-of-band — via scp, playbash put, USB, or a password manager. Once /.env (AWS creds) and the encryption key are in place, jot get unlocks everything else: out-of-band → /.env + age.key → jot get sys/msmtprc → jot get sys/... → done"
     },
     {
-      "id": 338,
+      "id": 339,
       "page": "jot",
       "title": "jot",
       "heading": "Bundle helpers",
@@ -2719,7 +2727,7 @@
       "text": "For collecting a defined set of system files (per-host or per-role) and reinstalling them on another machine, two companion tools wrap jot with a manifest-driven workflow."
     },
     {
-      "id": 339,
+      "id": 340,
       "page": "jot",
       "title": "jot",
       "heading": "Manifest",
@@ -2727,7 +2735,7 @@
       "text": "The manifest is a plain text file describing which files to bundle, their target permissions, and (optionally) ownership. Default location: /.local/share/jot/sys-files.manifest. An example is shipped at /.local/share/jot/sys-files.manifest.example. path mode [owner:group] .env 600 .msmtprc 600 .ssh/age.key 600 .ssh/config.d/ 700 /etc/ssl/local.pem 644 root:root Path without leading / → $HOME-relative (e.g. .env → /.env). Path with leading / → absolute, used as-is. Trailing / → directory (recursively bundled and installed). Blank lines and # comments are ignored. owner:group triggers sudo for read (collect) or write (deploy). The manifest contains no secrets — just paths and metadata — so it's a good candidate for chezmoi management."
     },
     {
-      "id": 340,
+      "id": 341,
       "page": "jot",
       "title": "jot",
       "heading": "jot-bundle — collect and upload",
@@ -2735,7 +2743,7 @@
       "text": "jot-bundle sys/myhost # default manifest jot-bundle sys/myhost -m custom.list # custom manifest jot-bundle sys/myhost -f bob,jim # encrypt to named recipients Reads the manifest, stages each existing file under a two-tier home/ + root/ layout, embeds the manifest as .jot-manifest, and calls jot put -a tar.gz.age. Files missing on the local machine are warned and skipped; the embedded manifest still lists them, so the deploy side can report them."
     },
     {
-      "id": 341,
+      "id": 342,
       "page": "jot",
       "title": "jot",
       "heading": "jot-deploy — download and install",
@@ -2743,7 +2751,7 @@
       "text": "jot-deploy defaults to report mode (dry-run): it downloads the bundle, walks the embedded manifest, and shows what would change. --apply actually writes. jot-deploy sys/myhost # report only — safe to run anytime jot-deploy sys/myhost --apply # install differing files (prompts on overwrite) jot-deploy sys/myhost --apply -y # install without overwrite prompts Per-entry behavior: Status Meaning --- --- would install / installed File missing on target, present in bundle would overwrite / overwrote File on target differs from bundle (prompts unless -y) unchanged Content matches; nothing to do skipped User answered n to the overwrite prompt missing in bundle Manifest lists the entry but jot-bundle didn't find it on collect For files / dirs whose owner column doesn't match the running user, both helpers escalate via sudo — installing /etc/ssl/local.pem will prompt for sudo unless the user has passwordless sudo."
     },
     {
-      "id": 342,
+      "id": 343,
       "page": "jot",
       "title": "jot",
       "heading": "Bootstrap workflow",
@@ -2751,7 +2759,7 @@
       "text": "On the operator machine: jot-bundle sys/laptop # gather everything in the manifest, upload as sys/laptop.tar.gz.age On the new machine (after /.env + age key arrived out-of-band): jot-deploy sys/laptop # see what's about to change jot-deploy sys/laptop --apply # install The new machine doesn't need its own copy of the manifest — it's embedded in the bundle. bootstrap-dotfiles --from-jot wraps this for the SSH-less bootstrap path: prerequisites + brew + chezmoi init --apply + jot-deploy, all in one local script."
     },
     {
-      "id": 343,
+      "id": 344,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Msmtp",
@@ -2759,7 +2767,7 @@
       "text": "msmtp is a lightweight SMTP client that drops in as a sendmail replacement. Periodic notification wrappers invoke sendmail, so msmtp is a prerequisite whenever you want email on failure or on non-empty reports — see setup-periodic § Notification wrappers. If sendmail is missing, setup-periodic refuses to install a task and prints the platform-specific install command. If /.msmtprc is missing, it warns but proceeds."
     },
     {
-      "id": 344,
+      "id": 345,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Install",
@@ -2767,7 +2775,7 @@
       "text": "Platform Command --- --- Debian/Ubuntu sudo apt install msmtp msmtp-mta Fedora/RHEL sudo dnf install msmtp macOS brew install msmtp msmtp-mta (Debian only) installs the sendmail symlink — pointer to /usr/bin/msmtp — so wrappers that call sendmail work unchanged. On other platforms the package includes it. Verify: command -v sendmail # should print /usr/sbin/sendmail or similar sendmail -V 2>&1 | head -1"
     },
     {
-      "id": 345,
+      "id": 346,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Configure",
@@ -2775,7 +2783,7 @@
       "text": "Configuration lives in /.msmtprc, which must be mode 0600 or msmtp will refuse to read it (the password line is plaintext unless you use a password command). Per the no-secrets-in-repo rule, /.msmtprc is user-owned and not tracked by chezmoi. Copy it to new machines deliberately (e.g., with playbash put /.msmtprc host:, or the planned jot bundle flow)."
     },
     {
-      "id": 346,
+      "id": 347,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Example: Gmail with an app password",
@@ -2783,7 +2791,7 @@
       "text": "/.msmtprc defaults auth on tls on tlstrustfile /etc/ssl/certs/ca-certificates.crt logfile /.msmtp.log account gmail host smtp.gmail.com port 587 from you@gmail.com user you@gmail.com password --- # Gmail app password, not account password account default : gmail Create a Gmail app password (requires 2FA enabled on the account). Then: chmod 600 /.msmtprc On macOS the TLS trust store path differs — use tlstrustfile /etc/ssl/cert.pem or install and point at the Homebrew ca-certificates bundle."
     },
     {
-      "id": 347,
+      "id": 348,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Example: password from a keychain",
@@ -2791,7 +2799,7 @@
       "text": "To keep the plaintext password out of the file: account gmail ... passwordeval secret-tool lookup service msmtp user you@gmail.com # Linux, libsecret or: passwordeval security find-generic-password -s msmtp -a you@gmail.com -w # macOS Store the secret once via your keychain tool of choice."
     },
     {
-      "id": 348,
+      "id": 349,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Test",
@@ -2799,7 +2807,7 @@
       "text": "Quick end-to-end check (sends a real message): printf 'Subject: msmtp test from %s\\n\\nHello from %s.\\n' \"$(hostname)\" \"$(hostname)\" \\ sendmail you@example.com Server check only (no send): msmtp --serverinfo --tls --tls-certcheck=off --host=smtp.gmail.com --port=587 If a send fails, inspect the log: tail -n 20 /.msmtp.log"
     },
     {
-      "id": 349,
+      "id": 350,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Role in periodic notifications",
@@ -2807,7 +2815,7 @@
       "text": "The wrappers invoked by setup-periodic pipe a prepared message into sendmail and pass the recipient address from the NOTIFYEMAIL environment variable (set by the systemd unit or launchd plist). Nothing is sent on a clean run; mail goes out only when: notify-playbash — the playbook exits non-zero or playbash --report emits non-empty output. notify-on-failure — the wrapped command exits non-zero (captures and mails its stdout/stderr). notify-systemd-failure — a unit failed; the wrapper pulls journalctl context and mails it. See Workflows: maintenance § Scheduled maintenance for the end-to-end setup path."
     },
     {
-      "id": 350,
+      "id": 351,
       "page": "msmtp",
       "title": "Msmtp",
       "heading": "Troubleshoot",
@@ -2815,7 +2823,7 @@
       "text": "Symptom Cause / fix --- --- msmtp: account default not found No /.msmtprc, or no account default : line. msmtp: the file must have no more than user read/write permissions chmod 600 /.msmtprc. authentication failed on Gmail Use an app password, not the account password. Confirm 2FA is on. tlstrustfile errors on macOS Point at /etc/ssl/cert.pem or $(brew --prefix)/etc/ca-certificates/cert.pem. Wrapper ran but no mail arrived Check the unit/plist has NOTIFYEMAIL set (systemctl cat or the plist); check /.msmtp.log; check the destination spam folder. setup-periodic add fails with \"sendmail not found\" Install msmtp-mta (Debian) or the full msmtp package (others). For structural context on the notification pipeline see setup-periodic."
     },
     {
-      "id": 351,
+      "id": 352,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "setup-periodic",
@@ -2823,7 +2831,7 @@
       "text": "Set up periodic scheduled tasks using systemd timers (Linux) or launchd system daemons (macOS). Creates the scheduler config, enables the timer, and checks for msmtp as a prerequisite — see Msmtp for install and configuration."
     },
     {
-      "id": 352,
+      "id": 353,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Usage",
@@ -2831,7 +2839,7 @@
       "text": "setup-periodic add daily \"4:00\" \"playbash run @self daily --report\" setup-periodic add weekly \"4:00 su\" \"playbash run @self weekly --report\" setup-periodic list setup-periodic remove daily"
     },
     {
-      "id": 353,
+      "id": 354,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Schedule format",
@@ -2839,7 +2847,7 @@
       "text": "Schedule is specified as [ ]: Component Syntax Examples --- --- --- when (time of day) HH:MM 4:00, 23:30 when (interval) Nh (hours), Nm (minutes) 4h, 15m days (range) mo-fr mo-fr, sa-su, sa-mo (wrap-around) days (list) mo,we,fr tu,th, mo,we,fr days (day of month) 1,15 1, 1,15 Day names: mo tu we th fr sa su (3-char aliases like mon, tue also accepted)."
     },
     {
-      "id": 354,
+      "id": 355,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Examples",
@@ -2847,7 +2855,7 @@
       "text": "setup-periodic add maint \"4:00 mo-sa\" \"playbash run @self daily --report\" setup-periodic add weekly \"4:00 su\" \"playbash run @self weekly --report\" setup-periodic add backup 4h \"/path/to/backup\" setup-periodic add health 15m \"health-check\" setup-periodic add report \"6:00 1,15\" \"generate-report\""
     },
     {
-      "id": 355,
+      "id": 356,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Commands",
@@ -2855,7 +2863,7 @@
       "text": "Command Description --- --- add (alias a) Create a periodic task list (alias ls) List active periodic tasks remove (alias rm) Remove a periodic task"
     },
     {
-      "id": 356,
+      "id": 357,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Options",
@@ -2863,7 +2871,7 @@
       "text": "Option Description --- --- --email ADDRESS Notification email address (with add) -v, --version Show version -h, --help Show help"
     },
     {
-      "id": 357,
+      "id": 358,
       "page": "setup‐periodic",
       "title": "setup-periodic",
       "heading": "Notification wrappers",
