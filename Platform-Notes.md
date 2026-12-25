@@ -6,19 +6,22 @@ Per-OS post-install details (fonts, video codecs, clipboard tools, and a Mac's s
 
 ### Fonts
 
-Fonts on Linux (Ubuntu): see https://askubuntu.com/questions/3697/how-do-i-install-fonts
+On a machine with a GUI, the dotfiles install Hack Nerd Font and FiraCode Nerd Font from Homebrew, on Linux and macOS alike, and `upd` keeps them current. On Linux, Homebrew puts them in `~/.local/share/fonts/`, over any copies that you placed there by hand. An open terminal keeps the old font until you quit and reopen it.
 
-- Download font, e.g., Hack Nerd Font and/or FiraCode Nerd Font from https://www.nerdfonts.com/font-downloads
-- Unzip its archive to `~/.local/share/fonts/`.
-- Run:
-  ```bash
-  fc-cache -fv
-  ```
+If your user can't write to Homebrew, install the fonts by hand:
+
+1. Download Hack Nerd Font and FiraCode Nerd Font from [Nerd Fonts downloads](https://www.nerdfonts.com/font-downloads).
+2. Unpack each archive to `~/.local/share/fonts/`.
+3. Rebuild the font cache:
+
+   ```bash
+   fc-cache -fv
+   ```
+
+To see which font Ghostty uses for a character, run `ghostty +show-face --cp=0x41`.
 
 FiraCode Nerd Font is used for `code` (Visual Studio Code). It supports common programming ligatures.
 Hack Nerd Font is used as a monospaced font for terminals (e.g., `gnome-terminal`) and similar programs (`git-gui`, `gitk`, &hellip;).
-
-These dotfiles assume that these fonts are preinstalled and use them as appropriate.
 
 ### Video
 
@@ -144,7 +147,7 @@ Supported since the `osFamily`/`pkgManager` refactor. The install-packages scrip
 - `micro` is not in default repos &mdash; installed via brew instead.
 - `doas`/`opendoas` is not packaged &mdash; passwordless sudo for maintenance commands is granted via `/etc/sudoers.d/chezmoi` (the `%wheel` group), written by `run_onchange_after_install-sudoers.sh.tmpl`. See [Application Notes](Application-Notes#passwordless-privilege-escalation-sudoersd-default-and-doas-opt-in) for details.
 - `snap` is not pre-installed &mdash; the update script checks at runtime.
-- Fonts: same as Ubuntu (download Nerd Fonts to `~/.local/share/fonts/`, run `fc-cache -fv`).
+- Fonts: same as Ubuntu.
 
 ### Non-privileged users
 
